@@ -103,11 +103,18 @@ export XLM_SAC="CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
 | [Testing locked mode](testing-locked-mode.md) | Initialize a locked controller and confirm other destinations are rejected | State-changing |
 | [Update authorized destination](update-authorized-destination-flow.md) | `update_authorized_destination` and its `dest_upd` event | State-changing |
 
+### 3. Index maintenance
+
+| Document | Purpose | Execution profile |
+|---|---|---|
+| [Examples index update](README-index-update.md) | Recurring procedure and verification log for keeping this index in sync with the directory | Reference |
+
 ## Keeping this index current
 
 Whenever an example file is added or modified in `testnet/examples/`, keep this
-index table synchronized in the same pull request. Verify indexing completeness
-with:
+index table synchronized in the same pull request. The full recurring procedure
+and verification log live in [`README-index-update.md`](README-index-update.md).
+Verify indexing completeness with:
 
 ```bash
 for f in testnet/examples/*.md; do

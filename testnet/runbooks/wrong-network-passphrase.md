@@ -73,3 +73,32 @@ invalid authorization even if the envelope passphrase is right.
   the configured passphrase, failing fast on mismatch.
 
 > Never debug this by pasting a secret key into a tool or log.
+
+## Confirm against the RPC
+
+`stellar network ls` shows your local profile; the RPC is authoritative. A
+testnet `getNetwork` response includes:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "passphrase": "Test SDF Network ; September 2015",
+    "protocolVersion": 22,
+    "latestLedger": 1234567
+  }
+}
+```
+
+Compare the `passphrase` string byte for byte with your config. If it differs,
+rebuild and re-sign: a mainnet-signed envelope can never be repaired for testnet
+or vice versa.
+
+## Escalation
+
+If the passphrase matches, the RPC and explorer report the same network, and
+submission still returns `txBAD_AUTH`, record the configured passphrase, RPC URL,
+decoded `errorResultXdr`, and simulation result. For controller-level auth
+failures continue with `testnet/runbooks/failed-sweep-signature.md`; otherwise
+open an issue with those artifacts.
