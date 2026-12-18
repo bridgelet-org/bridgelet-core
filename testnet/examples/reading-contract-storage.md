@@ -70,7 +70,7 @@ Set the network, contract ID, and encoded key:
 ```bash
 export NETWORK=testnet
 export EPHEMERAL_ACCOUNT_ID="<verified-ephemeral-account-id>"
-export STATUS_KEY_XDR="AAAAEAAAAAEAAAABAAAADwAAAAZTdGF0dXMAAA=="
+export STATUS_KEY_XDR="AAAAEAAAAAEAAAAPAAAABlN0YXR1cwAA"
 ```
 
 ## Verify the `DataKey::Status` key encoding
@@ -85,8 +85,21 @@ stellar xdr encode --type ScVal --output single-base64 <<'JSON'
 JSON
 ```
 
-The output is the `STATUS_KEY_XDR` value above. A truncated or hand-edited key
-will not decode as an `ScVal`; regenerate it whenever the key type changes.
+The output must be exactly
+`AAAAEAAAAAEAAAAPAAAABlN0YXR1cwAA`, which decodes to the 24-byte `ScVal`:
+
+```text
+00 00 00 10   ScVal discriminant: Vec
+00 00 00 01   Vec length: 1
+00 00 00 0f   element discriminant: Symbol
+00 00 00 06   Symbol length: 6
+53 74 61 74 75 73 00 00   "Status" + padding
+```
+
+A truncated or hand-edited key (for example, an extra length field before the
+symbol discriminant) will not decode as this `ScVal`; regenerate it whenever
+the key type changes. The canonical correct value also appears in
+[`../docs/soroban-cli-quickref.md`](../docs/soroban-cli-quickref.md).
 
 ## Read the value with `stellar contract read`
 
@@ -123,6 +136,68 @@ stellar ledger entry fetch contract-data \
 
 Both commands read the entry through Soroban RPC. Neither invokes
 `EphemeralAccount::get_status()`.
+
+## Read directly via Soroban RPC (`getLedgerEntries`)
+
+If you are debugging from an RPC client instead of the CLI, both commands above
+ultimately call the JSON-RPC method `getLedgerEntries`. That method takes a
+base64-encoded XDR **`LedgerKey::ContractData`**, which wraps the contract
+address, the `Status` `ScVal`, and `persistent` durability — not just the
+`STATUS_KEY_XDR` value:
+
+```bash
+export RPC_URL="https://soroban-testnet.stellar.org"
+
+curl -fsS "$RPC_URL" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "getLedgerEntries",
+    "params": {
+      "keys": ["<BASE64_LEDGER_KEY_XDR>"]
+    }
+  }'
+```
+
+Generate `<BASE64_LEDGER_KEY_XDR>` with your SDK rather than hand-editing XDR.
+For example, with `@stellar/stellar-sdk`:
+
+```js
+import { rpc, xdr, StrKey } from "@stellar/stellar-sdk";
+
+const contractId = process.env.EPHEMERAL_ACCOUNT_ID;
+const statusKey = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Status")]);
+
+const ledgerKey = xdr.LedgerKey.contractData(
+  new xdr.LedgerKeyContractData({
+    contract: xdr.ScAddress.scAddressTypeContract(
+      StrKey.decodeContract(contractId),
+    ),
+    key: statusKey,
+    durability: xdr.ContractDataDurability.persistent(),
+  }),
+);
+
+console.log(ledgerKey.toXDR("base64"));
+
+// Equivalent higher-level call: this SDK helper sends getLedgerEntries for you.
+const server = new rpc.Server("https://soroban-testnet.stellar.org");
+const entry = await server.getContractData(
+  contractId,
+  statusKey,
+  rpc.Durability.Persistent,
+);
+console.log(JSON.stringify(entry, null, 2));
+```
+
+A raw `getLedgerEntries` response contains `result.entries`; each entry's `xdr`
+field is base64 `LedgerEntryData`, which can be decoded with
+`xdr.LedgerEntryData.fromXDR(entry.xdr, "base64")`. Inspect
+`contractData().key()`, `contractData().durability()`, and
+`contractData().val()` and compare them with `get_status()`. An empty
+`result.entries` array means the key was not found: do not translate that into
+`Active` without checking `get_info()` as above.
 
 ## Example response
 
@@ -189,6 +264,7 @@ submitting a transaction. The call executes `get_status()` and applies its
 | `get_status()` | Yes | "What does the contract report, including its default when the key is absent?" |
 | `stellar contract read` | No | "What decoded value is stored at this key right now?" |
 | `stellar ledger entry fetch contract-data` | No | "What whole ledger entry is stored at this key right now?" |
+| Raw RPC `getLedgerEntries` | No | "What base64 XDR ledger entry is stored for this `LedgerKey` right now?" |
 
 ## Debugging workflow
 
@@ -198,7 +274,8 @@ When investigating a suspected status-reporting problem:
 2. Prove initialization with `get_info()` first; see
    [`checking-account-status.md`](checking-account-status.md).
 3. Call `get_status()` with `--send no`.
-4. Read the `Status` key directly with `stellar contract read`.
+4. Read the `Status` key directly with `stellar contract read`, or call
+   `getLedgerEntries` from an RPC client with the full `LedgerKey::ContractData`.
 5. Fetch the full entry if the value, key, or durability is in question.
 6. Compare the results:
    - no entry + `get_status() == Active` points to an uninitialized instance or
@@ -285,4 +362,5 @@ contract API.
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-09-27 | Initial direct storage reading example |
-| 1.1 | 2026-11-18 | Clarified CLI 23.4.1 invocation with `--send no`, corrected `Status` key XDR, added `contract read`, corrected `AccountStatus` XDR value, initialization caveat, layout caveats, and status cross-reference |
+| 1.1 | 2026-11-18 | Clarified CLI 23.4.1 invocation with `--send no`, added `contract read`, corrected `AccountStatus` XDR value, added initialization caveat, layout caveats, and status cross-reference |
+| 1.2 | 2026-12-18 | Corrected the `DataKey::Status` key XDR (removed the extra length field) with a decoded-byte check, and added a raw Soroban RPC `getLedgerEntries` example plus SDK helper |
