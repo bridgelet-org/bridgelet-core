@@ -42,6 +42,32 @@ events and Horizon for classic payment evidence
 8. **Pagination.** If you used a limit, follow the cursor; events beyond the
    first page are easy to miss.
 
+## Topic filter example
+
+The topic names are `symbol_short!` values listed in
+`testnet/registry/event-topics.md`. Query Soroban RPC, not Horizon, with a
+contract-scoped filter built from those symbols:
+
+```bash
+curl -sS "$RPC_URL" -H 'Content-Type: application/json' -d '{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "getEvents",
+  "params": {
+    "startLedger": <TX_LEDGER>,
+    "filters": [{
+      "type": "contract",
+      "contractIds": ["<EPHEMERAL_ACCOUNT_ID>"],
+      "topics": [["created"], ["payment"], ["multi_pay"], ["swept_mul"], ["expired"], ["reserve"]]
+    }]
+  }
+}'
+```
+
+For `SweepController` events (`sweep`, `dest_auth`, `dest_upd`) use its contract
+ID and those three symbols instead. Write the symbols as plain strings in the
+JSON filter; the RPC applies the `ScVal::Symbol` encoding.
+
 ## Verify independently
 
 ```bash
@@ -61,4 +87,8 @@ path.
 ## If it is still missing
 
 Record the transaction hash, ledger, contract ID, the exact filter you used, and
-the RPC response, then follow `testnet/runbooks/rpc-outage.md` and open an issue.
+the RPC response, then follow `testnet/runbooks/rpc-outage.md`. If the RPC is
+healthy and the state check shows the expected terminal status, open an issue
+with those artifacts and the topic reference from
+`testnet/registry/event-topics.md`; this is an indexing/observability gap, not a
+failed transaction.
