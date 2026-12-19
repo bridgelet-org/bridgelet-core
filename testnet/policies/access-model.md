@@ -152,6 +152,28 @@ a private account, or a stable nonce is testing an environment that does not
 exist. See [`../security/README.md`](../security/README.md) § Why testnet
 needs its own security tracking.
 
+### Your own instance is still public
+
+"Deploy your own instance per run" in the guidance below isolates **state**,
+not **callers**. A newly deployed `EphemeralAccount` or `SweepController` sits
+on the same permissionless network, with no allowlist. You get a fresh nonce
+and an account whose keys you control, but anyone who knows the ID can read
+its state and submit calls to every function that has no internal check.
+
+| Deploying your own instance | What still holds |
+|---|---|
+| The nonce starts at `0`, so no other integrator's sweep consumes it | State isolation only; see [`../config/nonce-tracking.md`](../config/nonce-tracking.md) |
+| `record_payment()` accepts any caller | A stranger can append to your account (P7) |
+| `expire()` is permissionless once the expiry ledger has passed | A stranger can foreclose your sweep (P8) |
+| The signer and destination are yours only if you configured them | Their values are still public in config and events |
+
+So "private" here means *your IDs and your keys*, never *your own network*.
+Design a run that would still pass if a stranger called `record_payment()` or
+`expire()` on your instance; the two mechanisms are catalogued in
+[`../security/known-testnet-abuse-patterns.md`](../security/known-testnet-abuse-patterns.md).
+**No Bridgelet contract is currently deployed**, so this is a property of the
+source and the network, not an observation of a live instance.
+
 ## Integrator guidance
 
 Design your testing around the lack of isolation:
@@ -229,3 +251,4 @@ as security changes.
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-11-18 | Initial access-model policy: permissionless calling, shared nonce, public config, no isolation |
+| 1.1 | 2026-12-19 | Clarified that a self-deployed instance isolates state, not callers |
