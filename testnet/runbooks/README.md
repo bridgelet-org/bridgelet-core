@@ -4,6 +4,8 @@
 
 This directory contains operational runbooks for diagnosing and resolving issues with Bridgelet contracts on Stellar Testnet. Each runbook covers a specific failure scenario with step-by-step investigation procedures.
 
+Unfamiliar term (nonce, relayer, locked mode, reserve, ...)? Check the [Testnet Glossary](../docs/glossary.md) first.
+
 ## Runbook Index
 
 | Runbook | Scenario | Related Contracts |
