@@ -3,7 +3,8 @@
 A skimmable list of things new integrators commonly assume that the code does not
 do. Each row links to the detailed explanation. Derived from the repository
 README ("MVP Status") and contract source; not observed from real integrations.
-Add rows as new ones are discovered.
+Add rows as new ones are discovered. For definitions of the terms used below
+(nonce, reserve, relayer, locked mode, ...), see the [Testnet Glossary](glossary.md).
 
 | # | Misconception | Reality | Details |
 |---|---|---|---|

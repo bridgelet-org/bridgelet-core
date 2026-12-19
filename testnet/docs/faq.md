@@ -3,7 +3,8 @@
 Quick answers for people using bridgelet-core on Stellar **testnet**. Every
 answer comes from the [main README](../../README.md) and the repo's existing
 deployment files. For contract-by-contract deployment status, see the
-[Testnet Overview](./overview.md).
+[Testnet Overview](./overview.md). For definitions of the domain terms used
+below, see the [Testnet Glossary](./glossary.md).
 
 ---
 
