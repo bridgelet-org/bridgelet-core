@@ -21,6 +21,15 @@ record that any rollback has occurred.
 > all four contracts are recorded as undeployed. Nothing here asserts that a
 > target contract or a previous hash is live.
 
+## What "rolling back" a bad testnet redeploy means
+
+Soroban contracts are typically **upgraded via `upgrade()`** rather than truly rolled back. For this testnet, "rolling back" a bad redeploy or bad in-place upgrade means one of two concrete options:
+
+- **Re-upgrade to the previous WASM hash.** Call `upgrade()` again with a known-good hash (tracked, when known, in [`testnet/registry/wasm-hash-reference.md`](../registry/wasm-hash-reference.md)). The contract ID and stored state remain; only the code pointer changes. This is possible only when the admin key, a working `upgrade()` path, and the previous WASM are available.
+- **Full fresh redeploy under new contract IDs.** Run a new deploy and re-initialise. This is a **replacement**, not a state rollback: new IDs are minted and old state, payments, and nonces are gone.
+
+There is no platform-level undo for a bad redeploy. If neither option is viable (unknown hash, no upgrade path, incompatible state, or an SDF reset), record the gap as `UNKNOWN` / not recoverable and do not invent a rollback target.
+
 ---
 
 ## Decision table
