@@ -42,6 +42,32 @@ failed balance read as "account not funded".
 | Account not found after a success response | Propagation/ledger timing, a wrong address/network, or a testnet reset | Re-read the exact public key, confirm the passphrase `Test SDF Network ; September 2015`, wait a few ledger closes (~5 s each), and poll Horizon. If old IDs and accounts no longer resolve, treat it as a reset—see below. |
 | Testnet reset (ledgers go backwards, old accounts/IDs vanish) | The SDF resets testnet periodically; all state is wiped | Stop replaying pre-reset work, do not reuse old credentials or assume prior balances, reconcile deployment records, and follow section 6 of [`../runbooks/rpc-outage.md`](../runbooks/rpc-outage.md). Re-funding a fresh key is a separate step. |
 
+### Reading the three common responses
+
+The table above names the symptoms; this is the retry decision for the three
+most common ones. Only a temporary service failure is retryable as-is. The
+other two need a corrected input or a different account, and resending the
+same request only repeats the rejection.
+
+| Response | Class | Retry the same request? | Next step |
+|---|---|---|---|
+| Account already exists / is already funded | Client rejection, not a throttle | **No** | Verify on Horizon. Funded → reuse the account. Low balance → a verified pool or an agreed transfer ([`alternative-funding.md`](alternative-funding.md)). Do not treat repeated rejections as throttling. |
+| Invalid / malformed `addr`, or a client-side validation error | Bad input; no funding attempted | **No** — fix the input first | Read the public key with `stellar keys address <identity>` and resend only the `G...` value. A `C...` contract ID or `S...` secret is never a valid target. |
+| `5xx`, a gateway/proxy error page, or no response (service temporarily down) | Upstream or network-path failure | **Later**, with bounded backoff and a Horizon read first | Record the status and body, check the official Stellar status page, and pause dependent automation per [`../runbooks/rpc-outage.md`](../runbooks/rpc-outage.md). If it persists across spaced attempts, switch to [`alternative-funding.md`](alternative-funding.md) and report a reproducible failure. |
+
+Capture the status line and body together before deciding which row applies:
+
+```bash
+curl --silent --show-error --include \
+  "https://friendbot.stellar.org/?addr=<YOUR_PUBLIC_G_ADDRESS>"
+```
+
+`--include` keeps the HTTP status line and headers next to the body, so a
+client rejection is distinguishable from an upstream failure without losing
+the evidence. This repository holds **no captured canonical Friendbot error
+strings**: match on the meaning of the response, quote what you actually saw,
+and never treat a guessed phrase as authoritative.
+
 ---
 
 ## Choosing a next step
@@ -95,3 +121,4 @@ service outage.
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-11-18 | Initial Friendbot failure and recovery guidance |
+| 1.1 | 2026-12-19 | Added response-to-retry decisions and raw-response capture guidance |

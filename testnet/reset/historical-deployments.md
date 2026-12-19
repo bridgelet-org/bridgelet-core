@@ -155,6 +155,28 @@ not here.
 | No ID, only an error message or screenshot of a UI label | Nothing assignable | A generation; do not infer one from the symptom |
 | A date before 2026-07-12 | No recorded generation | Anything about which IDs were in use |
 
+### Dating a report against the recorded windows
+
+The "Date range as recorded" column is the only date range this archive can
+give. It is a boundary in this repository's records, **not a verified
+interval in which a contract was live**: the canonical registry still records
+all four contracts as undeployed. Use it to place a report in the archive,
+never as evidence of a deployment.
+
+| Report date (UTC) | Recorded window | What triage may say | What it does not prove |
+|---|---|---|---|
+| Before 2026-07-12 | No recorded generation | "predates the archived records" | that any ID below was in use |
+| 2026-07-12 through 2026-10-09 | `GEN-1` record window | "ID matches the `GEN-1` record for a report in that window" | that the contract was live for the whole window, or that `GEN-2` replaced it on-chain |
+| 2026-10-10 or later | `GEN-2` record window | "ID matches the `GEN-2` record for a report in that window" | that the older IDs stopped resolving on that date |
+| No date in the report | Undated | `generation unknown`; match the exact ID instead | a generation inferred from the symptom alone |
+
+Keep an old ID verbatim even when its date and window appear to disagree:
+that mismatch is evidence to record, not a typo to correct. Resolve the ID
+before use with
+[`../registry/verify-contract-live.md`](../registry/verify-contract-live.md).
+A screenshot from the `GEN-1` window remains understandable as a historical
+record even though no contract is currently deployed.
+
 Procedure:
 
 1. Copy the ID or hash **exactly** from the report and match it against the
@@ -210,3 +232,4 @@ is using a path that does not exist in this repository. The real sources are
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-11-18 | Initial archive of the 2026-07-12 and 2026-10-10 recorded ID generations as unverified historical records |
+| 1.1 | 2026-12-19 | Added date-window triage table for reports referencing archived IDs |
