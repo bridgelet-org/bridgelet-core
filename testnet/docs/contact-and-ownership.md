@@ -49,6 +49,41 @@ undeployed, with `TBD`/`N/A` IDs and `Last Verified: Never`, despite conflicting
 deployment artifacts. Updating a status claim requires on-chain verification,
 not copying an ID from another file.
 
+## Keeping the registry and changelog from going stale
+
+No named owner is recorded (see [Status](#status)), so the practical safeguard
+is that every change to the deployment or its documentation has a visible
+trigger and an update checklist. `testnet/README.md` is the entry point for the
+tree; `testnet/registry/contract-status.md` and
+`testnet/docs/changelog.md` are the two files most likely to go stale.
+
+| Trigger | Files that must be reviewed or updated in the same change | Minimum verification |
+|---|---|---|
+| Running `scripts/deploy-testnet.sh` | `deployments/testnet.json`, `deployment-artifacts/contract-ids.txt`, `testnet/docs/network-config.md`, `testnet/docs/changelog.md`, `testnet/registry/contract-status.md`, `last-verified.json`, `wasm-hash-reference.md` | Read-only invoke or ledger check against every newly recorded ID; record UTC date and ledger |
+| Contract upgraded in place | `testnet/docs/changelog.md`, `testnet/registry/upgrade-history.md`, `testnet/registry/wasm-hash-reference.md`, `testnet/registry/contract-status.md`, `testnet/registry/last-verified.json` | Verify the on-chain WASM hash and that existing account state still reads as expected |
+| SDF testnet reset or redeploy | `testnet/docs/changelog.md` (dated entry + required action), `testnet/registry/contract-status.md`, `testnet/registry/last-verified.json`, `testnet/docs/network-config.md`, `testnet/reset/` notice material | Re-run the verification procedure; mark missing/old IDs as not deployed, not paused |
+| Source/interface change (even before deployment) | `testnet/docs/changelog.md` "Unreleased" section, `testnet/docs/soroban-cli-quickref.md`, `testnet/examples/error-handling.md`, `testnet/registry/event-topics.md`, affected docs | Check the claim against `contracts/` source, not another document |
+| Documentation correction or drift finding | `testnet/docs/terminology-drift-log.md` entry/status, affected document's version history and directory index | Run `python3 scripts/check-testnet-links.py` and verify every referenced path |
+| New testnet-facing claim or guide | Its own `Version History` row, relevant directory README/index, `testnet/README.md` if it is an entry-point change | Fact-check against source; do not claim live verification without a recorded check |
+
+Staleness signals reviewers should treat as a reason to re-verify, not as
+evidence of liveness or failure:
+
+- `testnet/registry/contract-status.md` shows `Last Verified: Never` or a date
+  older than the latest `deployments/testnet.json` `deployedAt`.
+- `testnet/docs/changelog.md` has no dated entry for a recorded deploy, upgrade,
+  or reset.
+- Two files disagree about which contracts are deployed, supported, or wired
+  (record the conflict in
+  [`terminology-drift-log.md`](terminology-drift-log.md) rather than silently
+  picking a side).
+- `python3 scripts/check-testnet-links.py` reports broken relative links.
+
+Until a primary and backup maintainer are named, treat any deploy, upgrade,
+reset, or status change as incomplete until the registry, changelog, and
+network configuration are updated together. The remaining ownership gaps and
+what would close them are listed below.
+
 ## Incident reporting route
 
 From [`support.md`](support.md):
@@ -101,7 +136,9 @@ is promised.
 ## Related documentation
 
 - [`support.md`](support.md) — incident and support intake
-- [`overview.md`](overview.md) — testnet documentation entry point
+- [`testnet/README.md`](../README.md) — top-level entry point for the `testnet/`
+  documentation tree
+- [`overview.md`](overview.md) — testnet deployment overview
 - [`changelog.md`](changelog.md) — deployment-visible change log
 - [`terminology-drift-log.md`](terminology-drift-log.md) — known testnet-facing
   claim drift
@@ -125,3 +162,4 @@ is promised.
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-11-18 | Replaced ownership stub with verified responsibilities, support routing, and explicit escalation gaps |
+| 1.1 | 2026-12-18 | Added update triggers and staleness signals for the registry, changelog, and network docs; linked the `testnet/README.md` entry point |
