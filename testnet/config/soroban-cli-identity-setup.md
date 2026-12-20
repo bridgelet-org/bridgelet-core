@@ -175,6 +175,8 @@ curl -s "https://horizon-testnet.stellar.org/accounts/$(stellar keys address bri
 A funded account returns JSON with a `balances` array that includes a `native`
 entry. An unfunded account returns HTTP 404.
 
+For how funding maps to Bridgelet roles (creator/deployer, recipient or sweep
+destination, relayer, reusable test pool), see [`friendbot.md`](friendbot.md).
 If Friendbot is rate-limiting you, see [`../faucet/`](../faucet/README.md) for
 alternative funding routes.
 
@@ -231,7 +233,8 @@ To call the Bridgelet contracts themselves, continue with
 [`../docs/soroban-cli-quickref.md`](../docs/soroban-cli-quickref.md). Look up
 contract IDs in
 [`deployment-artifacts/contract-ids.txt`](../../deployment-artifacts/contract-ids.txt),
-and verify one with
+or keep them in your own local copy of
+[`contract-ids.example.toml`](contract-ids.example.toml), and verify one with
 [`../registry/verify-contract-live.md`](../registry/verify-contract-live.md)
 before you rely on it.
 

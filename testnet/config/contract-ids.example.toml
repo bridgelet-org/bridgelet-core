@@ -1,0 +1,40 @@
+# Bridgelet Core: testnet contract-ID config template
+#
+# Copy this template to your own local, untracked file (for example
+# `contract-ids.toml`) and fill in the IDs for the deployment you target.
+# Do not edit this template in place and do not commit your filled-in file.
+#
+# This file holds public contract IDs only. It is consumer/integrator config:
+# no secret keys, seed phrases or signing material belong here. Deployment-side
+# secrets live in the repository-root `.env` flow. See testnet/config/README.md.
+#
+# Values below are intentionally empty placeholders, not deployed IDs. Read the
+# current IDs from the deploy outputs:
+#   - deployment-artifacts/contract-ids.txt
+#   - deployments/testnet.json
+# Contract IDs change on every redeploy and after every testnet reset. Verify
+# each ID on-chain before relying on it (testnet/registry/verify-contract-live.md).
+#
+# A valid Stellar contract ID starts with C and is 56 characters of base32
+# (A-Z, 2-7), for example as checked by testnet/config/schema/contract-ids.schema.json.
+
+# Deployed by scripts/deploy-testnet.sh and supported for testnet integration
+# (testnet/docs/overview.md). Fill this in for your testnet run.
+ephemeral_account_id = ""
+
+# Deployed and initialized by scripts/deploy-testnet.sh and supported for
+# testnet integration (testnet/docs/overview.md). This is the recommended entry
+# point for sweeps. Fill this in for your testnet run.
+sweep_controller_id = ""
+
+# NOT deployed by scripts/deploy-testnet.sh and NOT part of the supported
+# testnet deployment (testnet/docs/overview.md). Leave empty unless you deploy
+# it yourself and verify the ID on-chain.
+reserve_contract_id = ""
+
+# NOT deployed by scripts/deploy-testnet.sh and NOT part of the supported
+# testnet deployment (testnet/docs/overview.md). Leave empty unless you deploy
+# it yourself and verify the ID on-chain. It also needs the deployed
+# EphemeralAccount WASM hash at initialize(), which the current tooling does
+# not configure.
+account_factory_id = ""
