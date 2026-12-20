@@ -24,6 +24,8 @@ Bridgelet's control; testnet support here is best effort.
 | [`troubleshooting.md`](troubleshooting.md) | A Friendbot request fails, times out, is throttled, or the account does not appear |
 | [`alternative-funding.md`](alternative-funding.md) | Friendbot is down and you need a safe alternative path |
 | [`bulk-funding-notes.md`](bulk-funding-notes.md) | You need to fund many accounts and want a reusable, rate-limit-friendly pattern |
+| [`rate-limit-workaround-etiquette.md`](rate-limit-workaround-etiquette.md) | Friendbot throttles you and you need the accepted intermediary-funding pattern, not an evasion trick |
+| [`funding-audit-log.md`](funding-audit-log.md) | You maintain a long-lived demo or intermediary account and need to record real funding events |
 
 ---
 
@@ -57,6 +59,28 @@ curl --fail-with-body --silent --show-error \
 A successful faucet response is not proof the balance changed; a timeout is
 not proof the request failed. See
 [`troubleshooting.md`](troubleshooting.md) before retrying.
+
+---
+
+## Funding at scale
+
+One request funds one `G...` address. A larger integration suite should not
+turn that into one request per test: the harness notes recommend a small pool
+of 3–5 accounts created once per run, with roughly four one-time Friendbot
+calls, and a fresh `EphemeralAccount` contract instance for each test that
+needs one. The funded Stellar account is reusable; the contract instance is
+single-use. See
+[`../examples/integration-test-harness-notes.md`](../examples/integration-test-harness-notes.md)
+and the serial funding loop in [`bulk-funding-notes.md`](bulk-funding-notes.md).
+
+No bulk-specific Friendbot limit has been measured in this repository. The
+harness notes describe funding as "1–5 s, rate-limited" generically, and older
+pages disagree about per-IP versus per-address limits; none of that is a
+Bridgelet measurement. Measure a short-window call budget yourself rather
+than copying a wait, and record throttling as an observation per
+[`bulk-funding-notes.md`](bulk-funding-notes.md). Accepted intermediary
+funding is documented in
+[`rate-limit-workaround-etiquette.md`](rate-limit-workaround-etiquette.md).
 
 ---
 
@@ -134,3 +158,4 @@ with proxies or VPNs. See
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-11-18 | Consolidated funding guidance into a hub; documented config/friendbot.md drift |
+| 1.1 | 2026-12-19 | Indexed the remaining faucet guides and added funding-at-scale routing |
