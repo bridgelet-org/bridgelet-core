@@ -183,5 +183,6 @@ the ledger sequence matches the public endpoints.
 
 - [`../runbooks/rpc-outage.md`](../runbooks/rpc-outage.md): full outage runbook (pausing automation, in-flight transactions, recovery)
 - [`staleness-check.md`](staleness-check.md): check that cached contract IDs still exist
+- [`timeouts.md`](timeouts.md): testnet-specific request timeouts and bounded retry settings
 - [`../docs/network-config.md`](../docs/network-config.md): primary network values
 - [Stellar status page](https://status.stellar.org/)

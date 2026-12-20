@@ -41,6 +41,7 @@ Those are the source of truth. Templates in this directory may reference or mirr
 | File | Purpose |
 |---|---|
 | [`network.toml`](network.toml) | Machine-readable testnet network values (passphrase, Horizon URL, Soroban RPC URL, Friendbot URL). Load this file instead of copying values out of the docs. |
+| [`timeouts.md`](timeouts.md) | Recommended RPC/transaction timeout, deadline and bounded-retry settings for testnet integration code and tests. |
 | [`soroban-cli-identity-setup.md`](soroban-cli-identity-setup.md) | Testnet setup with `stellar keys generate`, `stellar keys fund` and `stellar network add`. |
 
 ## Loading `network.toml`

@@ -288,6 +288,7 @@ That is a real gap, and closing it would remove most of what is painful in this 
 - `testnet/config/nonce-tracking.md` — the shared nonce, and why it is the main contention point
 - `testnet/config/expiry-ledger-testing.md` — computing short expiries for ledger-bound tests
 - `testnet/config/soroban-cli-identity-setup.md` — the testnet identities referenced here
+- `testnet/config/timeouts.md` — testnet-specific RPC/transaction timeouts and retry budgets
 - `testnet/config/friendbot.md` — funding patterns and rate limits
 - `testnet/security/known-testnet-abuse-patterns.md` — the same hazards, from the griefing angle
 - `testnet/registry/known-test-accounts.md` — long-lived accounts your suite must not touch
