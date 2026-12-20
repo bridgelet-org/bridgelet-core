@@ -28,7 +28,24 @@ Include enough to retune without re-investigating.
 
 | Date (UTC) | Alert / threshold | Kind (FP/FN) | What fired | Why it was wrong | Evidence (links, hashes) | Action | Threshold change | Owner |
 |---|---|---|---|---|---|---|---|---|
-| _example, remove when first real row is added_ — 2026-01-01 | expiry-to-sweep ratio | FP | Ratio exceeded limit | Batch of intentionally expired test accounts, no real traffic | link to events | none | raised min-sample from 20 to 50 | @handle |
+| _example, remove when first real row is added_ 2026-01-01 | `sustained_expiry_to_sweep_breach` | FP | Ratio exceeded limit | Batch of intentionally expired test accounts, no real traffic | link to events | none | raised the `E + S >= 10` minimum to `E + S >= 20` | @handle |
+
+## Alert names to use
+
+Use the exact alert identifier in the "Alert / threshold" column so entries can be
+counted per alert. The alerts currently proposed in
+`testnet/monitoring/alert-thresholds.md` are:
+
+| Alert | Rule (proposed) |
+|---|---|
+| `sustained_expiry_to_sweep_breach` | `E >= 2.0 * S` and `E + S >= 10`, sustained for 15 minutes |
+| `sweep_completion_silence` | `S == 0` and `E >= 10`, sustained for 15 minutes |
+
+No other monitoring document defines an alert identifier yet. When one does
+(for example for the balance floors in `testnet/monitoring/balance-thresholds.md`
+or the probes in `testnet/monitoring/uptime-check-spec.md`), add a row here. Keep
+this table in step with `alert-thresholds.md` when an alert is added, renamed or
+retuned.
 
 ## Review cadence
 
