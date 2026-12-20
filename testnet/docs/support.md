@@ -23,20 +23,20 @@ Before you file, rule out the common causes:
 
 ## Where to report
 
-Open an issue on **https://github.com/bridgelet-org/bridgelet-core/issues**:
+**For testnet runtime issues** (ephemeral account won't sweep, contract call fails, etc.):
 
-- Start the title with **`[testnet]`**, for example
-  `[testnet] execute_sweep returns #2003 for funded ephemeral account`.
-- Add the **`testnet`** label. If you can't set labels, the `[testnet]`
-  prefix is enough and a maintainer will apply the label.
+Open an issue on **https://github.com/bridgelet-org/bridgelet-core/issues** with:
+- Title: **`[testnet]`** prefix, e.g. `[testnet] ephemeral account won't sweep`
+- Label: **`testnet`** (or just use the `[testnet]` prefix if you can't set labels)
+- Use the template below under "[What to include](#what-to-include)"
 
-Keep this separate from general contract-development issues:
+**For other issues**, keep them separate:
 
 | Your problem | Where it goes |
 |---|---|
-| The deployed testnet contracts, IDs, config or behavior don't match the docs | `[testnet]` issue + `testnet` label |
-| A bug in contract source, tests, build scripts or a feature request | Regular issue, no `testnet` label |
-| A possible security vulnerability, on any network | **Do not open a public issue.** Contact the maintainers privately (see below). |
+| Deployed testnet contracts, IDs, config, or behavior don't match the docs | `[testnet]` issue + `testnet` label |
+| Bug in contract source, tests, build scripts, or feature request | Regular issue (no `testnet` label) |
+| Possible security vulnerability, any network | **Report privately** (see [Security issues](#security-issues) below) |
 
 ## What to include
 
