@@ -53,6 +53,7 @@ The repository's older deployment artifacts disagree with the canonical registry
 | `SweepController::claim()` | No `auth_signature` parameter | `recipient.require_auth()` as a Soroban auth entry; relayer pays fees | The gas-free recipient path, including the locked-destination check |
 
 - [ ] Route users to `execute_sweep()` or `claim()` by default; do not present direct `sweep()` as an equivalent.
+- [ ] Expose `sweep()` and `execute_sweep()` as distinct call paths/method names in the wrapper API (never aliases); document which path verifies a signature, which only checks controller auth, and which path moves tokens on the current deployment.
 - [ ] Keep destination, controller ID, nonce, and signer key consistent with the digest; a signature is not bound to a particular ephemeral account.
 - [ ] Do not assume `claim` increments the nonce: the contract doc comment and `testnet/config/nonce-tracking.md` say it does, while the code path traced in `testnet/examples/idempotency-considerations.md` says it does not. Reconcile against a live deployment before relying on it.
 - [ ] Do not assert token movement from the call alone. `docs/api-reference.md` describes a classic SDK payout after the contract call, while `testnet/examples/integration-test-harness-notes.md` expects SEP-41 transfers through the controller; verify against the deployed WASM before a balance-change claim.
@@ -66,6 +67,22 @@ The repository's older deployment artifacts disagree with the canonical registry
 - [ ] State plainly that a `sweep()` rejection is `require_auth()` (typically `Unauthorized`, code `8`), not signature verification, and that a success proves nothing about the signature.
 - [ ] Never treat `InvalidSignature` (code `9`) as evidence of real verification; neither `EphemeralAccount::InvalidSignature` nor `SweepController::SignatureVerificationFailed` is constructed by the current source.
 - [ ] Flag the forward-looking risk: if token transfers are added to `EphemeralAccount::sweep()` before real verification, the same call becomes a signature-bypass drain.
+
+### Warning text to ship in wrapper docs (template)
+
+Copy/adapt this where the wrapper exposes a direct sweep method (README, API reference, CLI `--help`, and type-doc comment). Keep the wording aligned with `testnet/security/unverified-signature-path-warning.md`:
+
+```text
+WARNING (Bridgelet testnet stub): EphemeralAccount.sweep(destination, auth_signature)
+accepts auth_signature but DOES NOT verify it. A success means the call passed the
+controller require_auth() gate only; it is not proof of signature verification.
+A rejection (e.g. Unauthorized/code 8) is also not signature verification.
+
+Do not use sweep() as the default path. Use SweepController.execute_sweep() for the
+signed path or SweepController.claim() for the recipient-authorized path.
+If token transfers are added to sweep() before real verification, this becomes a
+signature-bypass drain risk. Verify current behavior against the deployed WASM.
+```
 
 ---
 

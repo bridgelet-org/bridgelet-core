@@ -39,6 +39,16 @@ See `testnet/docs/network-config.md` for the full configuration and `testnet/int
 | Struct / `contracttype` | Object with the ABI field names | `dict` or dataclass | struct with XDR field tags | `#[contracttype]` struct |
 | Enum / discriminant | `number` or symbol string | `int` or `enum.IntEnum` | `uint32` constant | enum with explicit `#[repr(u32)]` where defined |
 
+### Quick reference: `Address`, `BytesN<64>`, `i128` (JS/TS, Python, Go)
+
+These three types appear in the signatures documented in `docs/api-reference.md` (for example `destination: Address`, `auth_signature: BytesN<64>`, `amount: i128`) and are common marshalling failure points. Typical representations:
+
+| Soroban type | JS/TS (`@stellar/stellar-sdk`) | Python (`stellar-sdk`) | Go (Stellar Go SDK) | Typical value / encoding note |
+|---|---|---|---|---|
+| `Address` | `string` (`'G...'` account or `'C...'` contract) | `str` (`'G...'` / `'C...'`) | `string` for high-level calls; `xdr.ScAddress` for raw XDR | Pass the ID as an address value, not a raw public-key byte buffer. Use a real/placeholder `G...` or `C...` ID from config, not a hex key. |
+| `BytesN<64>` | `Uint8Array` or `Buffer` (64 bytes); or 128-char hex string only if the SDK helper expects hex | `bytes` length 64 (e.g. `bytes.fromhex("<128-hex-chars>")`) | `[64]byte` / `[]byte` length 64 | Exactly 64 raw bytes (Ed25519 signature). Do not pass base64-of-hex or a hex string with `0x` unless the constructor requires it. |
+| `i128` | `bigint` (e.g. `1000000n`) | `int` (e.g. `1000000`) | `*big.Int` (e.g. `new(big.Int).SetInt64(1000000)`) | Signed 128-bit base-unit integer. In JS/TS never use `number`; serialize as decimal string at JSON boundaries. |
+
 Examples of the last two rows in this API: `AccountStatus` (`Active = 0`, `PaymentReceived = 1`, `Swept = 2`, `Expired = 3`), `AccountInfo`, `Payment`, `PaginationParams`, and `DestinationUpdated { old_destination: Option<Address>, new_destination: Address }`.
 
 ---
