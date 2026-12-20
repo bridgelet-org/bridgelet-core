@@ -191,6 +191,23 @@ The minimum set is the dated changelog entry, `network-config.md`,
 `testnet/policies/reset-policy.md` lists the same required artefacts and
 explains why a redeploy announced only in source did not properly happen.
 
+The scope is wider than that minimum set. A fresh deploy changes IDs, WASM
+hashes, the controller nonce, and initialized roles in every directory that
+copies them. The three areas integrators read most are:
+
+| Area | What a fresh deploy changes | Where to track it |
+|---|---|---|
+| Registry | `contract-status.md` statuses, IDs and Last Verified; `wasm-hash-reference.md` hashes and commit mapping; `last-verified.json` timestamps; `admin-addresses.md`, `known-test-accounts.md` and `event-topics.md` IDs | [`post-reset-checklist.md`](post-reset-checklist.md) § 1 |
+| Config templates | `config/README.md` ID-source paths, `soroban-cli-identity-setup.md`, `nonce-tracking.md` and the testing guides — remove or replace copied IDs and hashes, and keep the no-secrets rule | [`post-reset-checklist.md`](post-reset-checklist.md) § 2 |
+| Examples | `examples/README.md` placeholder preamble and WASM-hash note, `multi-asset-sweep.md`, `postman-collection.json` and the walkthroughs — replace concrete IDs and re-check nonce sequencing | [`post-reset-checklist.md`](post-reset-checklist.md) § 4 |
+
+Sections 3 and 5–9 of the same checklist cover `docs/`, runbooks, monitoring,
+tooling, security, and the reset/policy files. `docs/network-config.md` (§ 3)
+carries the highest concentration of copied IDs and is already in the minimum
+set above. **No contract is currently deployed**, so these rows stay `Pending`
+until a real deploy is run and verified; filling them from the script's own
+output is not verification.
+
 ## Notification
 
 Publish the dated changelog entry that was prepared in Freeze and notice. For
@@ -251,3 +268,4 @@ enforced one.
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-11-18 | Initial manual fresh-deployment procedure |
+| 1.1 | 2026-12-19 | Expanded the post-deploy documentation scope to name the registry, config templates and examples explicitly |
