@@ -16,6 +16,9 @@ handling, and how to verify on-chain state and balances after submission.
 > periodically, deployment records can change, and contract IDs must always be
 > verified live before use.
 
+Unfamiliar term (ephemeral account, sweep, claim, nonce, ...)? Check the
+[Testnet Glossary](../docs/glossary.md) first.
+
 ## Integration Patterns & Languages
 
 The examples in this directory illustrate patterns across multiple toolchains:
