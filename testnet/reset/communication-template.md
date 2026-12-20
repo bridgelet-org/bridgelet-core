@@ -30,6 +30,23 @@ for hashes.
 
 ---
 
+## Notice-period pairing
+
+Pair this template with the notice tiers in
+[`testnet/policies/breaking-change-notice.md`](../policies/breaking-change-notice.md)
+before a planned reset. Writing the notice should not block a needed reset:
+copy the upcoming template, fill in what is known, mark unknowns as `TBD` /
+`not yet built` / `not assigned`, and publish.
+
+| Change (policy class) | Minimum notice before deploy | How to use this template |
+|---|---|---|
+| Additive change (no existing client breaks) | None - log as "Other changes" | Completed follow-up only, or include in the next dated entry |
+| Public function signature/return/removal, or event name/payload change | **7 calendar days** | Publish upcoming announcement now; publish completed follow-up after the change |
+| Error/enum discriminant or ordering change, new required precondition, or same-interface behaviour change | **14 calendar days** (plus a deprecation window when possible for behaviour changes) | Publish upcoming announcement now; publish completed follow-up after the change |
+| Contract IDs change for any reason (redeploy/reset), or SDF-initiated reset | **Maximum possible**; SDF reset may be retrospective | Publish upcoming announcement when planned; if notice was not possible, publish a retrospective completed follow-up |
+
+An exemption is from *waiting*, not from *writing it down*: even an emergency or SDF-initiated reset gets a dated changelog entry with what changed, new contract IDs (or `unchanged`/`TBD`), and action required.
+
 ## Before publishing
 
 | Field | Take it from | Rule |

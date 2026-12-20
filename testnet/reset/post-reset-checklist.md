@@ -103,6 +103,8 @@ no-secrets rule: no `S...` key or Ed25519 seed belongs in any of these files.
 | `config/expiry-ledger-testing.md` | Review for embedded IDs/hashes and current-ledger arithmetic | Read-through + fresh ledger query | Unassigned | — | Pending |
 | `config/gas-free-claim-testing.md` | Review for embedded IDs/hashes and the current `claim()` interface | Simulate once | Unassigned | — | Pending |
 | `config/Refund-cancellation.md` | Review for embedded IDs/hashes and role assumptions | Read-through | Unassigned | — | Pending |
+| `config/network.toml` and remaining config docs (`local-vs-testnet.md`, `multi-asset-testing.md`, `reserve-values.md`, `rpc-fallback.md`, `staleness-check.md`, `wallet-compatibility.md`, `schema/*`) | Review for embedded IDs/hashes, stale endpoint assumptions, and redeploy-sensitive values | Read-through; compare any ID/hash mention with `contract-status.md` | Unassigned | — | Pending |
+| Contract-ID config example/guidance (e.g. `config/contract-ids.example.toml` if added) | If a contract-ID example config exists, update it with placeholders/verified IDs consistent with the registry and deploy artifacts; if none exists (current state), keep ID guidance in `config/README.md` and `soroban-cli-identity-setup.md` aligned and do not invent IDs | Compare with `deployment-artifacts/contract-ids.txt`, `deployments/testnet.json`, and `contract-status.md` | Unassigned | — | Pending |
 
 ## 3. Docs
 

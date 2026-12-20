@@ -28,6 +28,10 @@ are escalation contacts, not a deployment-authorisation decision. The
 authority question remains open as recorded in
 [`testnet/policies/reset-policy.md`](../policies/reset-policy.md).
 
+## Freeze window (code-freeze window)
+
+For a planned reset, define a **short code-freeze window** over `testnet/registry/` and `testnet/config/` status and ID docs. The window opens when "reset started" is declared (the banner is added to `testnet/registry/contract-status.md`) and closes only when the [post-reset checklist](post-reset-checklist.md) is complete and the banner is removed. During this window, avoid unrelated registry/config edits so docs do not end up half-old-half-new (for example, one file showing a new contract ID while another still points at the previous generation, or a config example updated before the registry is verified).
+
 ---
 
 ## Trigger
