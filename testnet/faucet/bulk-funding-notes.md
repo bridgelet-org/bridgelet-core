@@ -83,6 +83,55 @@ dependent jobs rather than raising retry counts.
 
 ---
 
+## Measuring a short-window call budget
+
+This repository has **no authoritative measurement** of how many Friendbot
+calls fit into a short window, and no recorded observation of throttling
+during a bulk run. The "per IP, wait 60 seconds" and "per address" statements
+above are unverified generic guidance, not results. Do not quote a call count
+or a safe wait as a project fact, and do not run a large fan-out to discover
+one.
+
+If a larger integration suite needs a number, measure it locally and once, in
+the environment that will run the suite:
+
+1. Choose a small batch of fresh `G...` addresses in the gitignored
+   `FUNDING_ADDRESSES_FILE` used below. `<N>` is your chosen batch size; do
+   not adopt a number just because another document happens to use it.
+2. Run the serial loop once—no parallel workers—and capture UTC time, HTTP
+   status, and elapsed time for each call:
+
+   ```bash
+   date -u +%Y-%m-%dT%H:%M:%SZ
+   curl --silent --show-error --output /dev/null \
+     --write-out 'http=%{http_code} elapsed=%{time_total}s\n' \
+     "$FRIENDBOT/?addr=$addr"
+   ```
+
+3. Stop at the first `429` or `5xx`. Record the call index where it occurred,
+   any `Retry-After` header (`curl --include` shows it), and whether Horizon
+   confirmed the account. Do not switch IPs, proxies, or VPNs to continue.
+4. Repeat in a second, spaced window only to check whether the result is
+   stable. A run with no throttle supports only "no throttle observed in
+   `<N>` serial calls over `<T>`" for that window—not "there is no limit".
+
+Record results in this template, leaving cells blank until a real run fills
+them. Never commit a guessed number.
+
+| Run (UTC) | Egress environment | Addresses attempted | Calls returning `2xx` | First `429`/`5xx` call index | Elapsed wall time | Horizon-confirmed accounts | Notes |
+|---|---|---|---|---|---|---|---|
+| _not measured_ | | | | | | | |
+| _not measured_ | | | | | | | |
+
+Report the result as a bound for your own suite ("throttled at call `<k>`
+from this CI egress"), not as a Friendbot limit. This repository does not
+resolve whether limits are per IP or per address, so do not attribute an
+observation to either without a separate controlled test. Size the suite from
+what you observed by reusing the pool instead of adding fresh accounts, per
+[`../examples/integration-test-harness-notes.md`](../examples/integration-test-harness-notes.md).
+
+---
+
 ## Safe shell loop
 
 The loop below uses **public addresses only**, runs serially, checks the
@@ -214,3 +263,4 @@ retried as if they were throttled. No line contains a secret key.
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-11-18 | Initial bulk funding patterns and safe loop |
+| 1.1 | 2026-12-19 | Added honest short-window measurement procedure and blank results template |

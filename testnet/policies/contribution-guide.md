@@ -152,6 +152,58 @@ The conventions they share:
 - **No emojis** beyond the `⚠️` the existing tool output uses. No badges. No
   HTML. No images.
 
+### Starter skeleton for a new document
+
+Copy this shape for a new document in `testnet/`. It is a template, not a
+stub to commit unchanged: replace every `<...>` placeholder, and keep the
+opening honesty block true — **no Bridgelet contract is currently deployed**,
+so a new document describes source and procedure, not observations. Use the
+tree default `2026-09-26` in the version row unless you have a reason not to.
+
+```markdown
+# <Sentence-case title>
+
+## Status / Purpose / Overview
+
+> <What is decided, what is not, and why this document exists. Name the
+> canonical registry when the deployment is relevant.>
+
+## Scope
+
+**In scope:** <...>
+
+**Explicitly out of scope:**
+
+- <...>
+
+## <Body section>
+
+<Tables for anything enumerable. Fenced blocks carry a language tag. Name
+paths and identifiers in `backticks`; link documents you want the reader to
+open with relative markdown links.>
+
+## What Is Not Decided
+
+1. <Record the open question; do not invent an answer.>
+
+## Related Documentation
+
+- [`<path>`](../<dir>/<file>.md) — <why the reader needs it>
+
+---
+
+## Version History
+
+| Version | Date | Changes |
+|---|---|---|
+| 1.0 | 2026-09-26 | <what the document is, not what the author did> |
+```
+
+Omit a section only where it does not apply, but keep the framing, the
+out-of-scope list where boundaries are unclear, the closing links, and the
+dated version row. Do not fill the honesty block with a live observation —
+that is rule 1 below.
+
 ## Non-negotiable rules
 
 These are separated out because violating them is harmful, not merely
@@ -449,3 +501,4 @@ confidently.
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-09-26 | Initial contribution guide for the `testnet/` documentation tree |
+| 1.1 | 2026-12-19 | Added a starter skeleton so new documents follow the tree's structure and voice |

@@ -4,7 +4,8 @@ Make your first `EphemeralAccount::initialize()` and `record_payment()` calls
 against the Bridgelet testnet deployment. This takes about five minutes.
 
 Network endpoints, the passphrase and the contract IDs are listed in
-[network-config.md](network-config.md).
+[network-config.md](network-config.md). Unfamiliar term below? Check the
+[glossary](glossary.md).
 
 ## Read this first: why you deploy your own instance
 

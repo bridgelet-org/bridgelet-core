@@ -27,6 +27,18 @@ A real Soroban RPC `getEvents` record carries base64-encoded XDR in `topic` and 
 
 The deduplication key used below is `(resetEpoch, ledger, txHash, contractId, eventIndex)`, matching the replay rule in `testnet/tooling/event-tail-spec.md`.
 
+## Recommended approach for consuming apps
+
+For a wallet/payment app, do not wait for ledger confirmations or a deployed Bridgelet contract to test event handling. Use this local loop instead:
+
+1. **Copy the documented event shapes** from `testnet/registry/event-topics.md` (`topic[0]` symbol + payload struct) into JSON fixtures like the ones below. Treat each fixture as a decoded event record, not XDR wire format.
+2. **Run a local emitter** that POSTs fixtures to your app's webhook/handler endpoint on `localhost` (or calls the handler function directly in tests). No RPC, Horizon, funded account, or real confirmation is required.
+3. **Adapt at the boundary**: map the Bridgelet event shape (`contract`, `topic[0]`, `value`) to your app's internal webhook schema in one adapter so local fixtures and later real-event decoding share the same handler logic.
+4. **Assert behavior, not delivery**: verify state transitions, deduplication, and side effects (crediting, notifications, sweep handling) using the tests below. A "confirmation" in this setup is only a local HTTP 200 / test assertion, not an on-chain confirmation.
+5. **Only after a verified deployment** (per `testnet/registry/contract-status.md` and `testnet/registry/verify-contract-live.md`) replace fixtures with captured real events and confirm the adapter handles decoded XDR payloads.
+
+This keeps event-handling development independent of testnet availability and avoids mistaking a mock delivery for a real network observation.
+
 ---
 
 ## JSON fixtures

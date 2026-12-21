@@ -43,6 +43,15 @@ Need test XLM for a G... address?
     later with a freshly generated G... key
 ```
 
+## Alternative paths (quick reference)
+
+| Path | When to use | Prerequisite | Caution / tie-in |
+|---|---|---|---|
+| Retry Friendbot with backoff | Friendbot is flaky/rate-limiting but RPC/Horizon are healthy | Public `G...` address; Horizon reachable for verification | Verify each attempt on Horizon; do not tight-loop or evade throttling (see [`troubleshooting.md`](troubleshooting.md)). |
+| Community `#testnet-support` channel | You need confirmation or a community-shared workaround while Friendbot is down | Channel listed in [`../docs/contact-and-ownership.md`](../docs/contact-and-ownership.md) (unverified) | Not a guaranteed faucet/service; never share secret keys or seed phrases; exchange only public `G...` addresses. |
+| Transfer from a funded long-lived demo/pool account you control | Friendbot is down but you already control a funded `G...` pool | A pre-funded `G...` account (CI secret store / agreed team pool) | No Bridgelet-funded `G...` transfer source is registered. [`../registry/known-test-accounts.md`](../registry/known-test-accounts.md) tracks long-lived `EphemeralAccount` contract instances (`C...`, currently `TBD`), not fundable accounts; never send funds to a contract ID. |
+| Pause and follow RPC outage runbook | RPC/Horizon are failing, or a testnet reset is suspected | Incident evidence (UTC time, endpoint, error, last good ledger/cursor) | Tie into [`../runbooks/rpc-outage.md`](../runbooks/rpc-outage.md): pause dependent automation, preserve evidence, do not replay pre-reset work, and resume only after health probes/reconciliation. |
+
 ---
 
 ## Path 1: retry with backoff while verifying each attempt

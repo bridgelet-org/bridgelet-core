@@ -65,3 +65,23 @@ minimum.
   the account; the contract's bookkeeping is independent of the classic balance.
 - If you changed `ReserveContract::set_base_reserve` expecting a different sweep
   amount: it has no effect on `EphemeralAccount` today.
+
+## Worked example
+
+An account holding 10 XLM with one subentry on a network whose base reserve is
+0.5 XLM has a minimum balance of `(2 + 1) × 0.5 = 1.5` XLM. Adding a second
+subentry raises the minimum to 2.0 XLM, so a trustline that would leave only
+1.8 XLM available fails with `op_low_reserve`. A payment that would leave 1.2 XLM
+fails with `op_underfunded`. Neither is an `EphemeralAccount` reserve error, and
+neither is fixed by changing `ReserveContract::set_base_reserve`.
+
+These figures are illustrative. Always read the current base reserve from the
+latest ledger before calculating a threshold.
+
+## Escalation
+
+Capture the account address, decoded result codes, balance, subentry count, and
+any `ReserveReclaimed` events. Network-level codes follow the funding steps
+above. If the contract's internal reserve bookkeeping disagrees with its events,
+open an issue with the transaction hash and event payloads; the on-call path is
+in `testnet/runbooks/README.md`.

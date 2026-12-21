@@ -145,6 +145,27 @@ grep -n -E '^## [0-9]{4}-[0-9]{2}-[0-9]{2}|^\*\*Deployment tag:\*\*' \
   testnet/docs/changelog.md
 ```
 
+### Finding one label across all three records
+
+Major labels continue in sequence — after `testnet-v2` comes `testnet-v3`,
+`testnet-v4`, and so on for each new era. So "this happened on `testnet-v3`"
+is the intended shape of an integrator report, but `testnet-v3` is a
+hypothetical label here: no current deployment carries any tag. A report is
+only checkable if the same label can be found in all three records below;
+replace `<tag>` with the reported label when looking it up.
+
+| Record | Find the label with | Read beside it |
+|---|---|---|
+| [`testnet/docs/changelog.md`](../docs/changelog.md) | `grep -n 'Deployment tag:' testnet/docs/changelog.md`, then the date-heading grep above | The dated entry, deployed commit, and five fields |
+| [`testnet/registry/upgrade-history.md`](../registry/upgrade-history.md) | `grep -n '<tag>' testnet/registry/upgrade-history.md` | The proposed `Tag` column row: contract ID, old/new hash, date |
+| [`testnet/registry/wasm-hash-reference.md`](../registry/wasm-hash-reference.md) | `grep -n '<tag>' testnet/registry/wasm-hash-reference.md` | The proposed `Tag` column row: commit SHA, hash, contract ID |
+
+If the label appears in only one or two of the three, it has not been applied
+per [Where recorded](#where-recorded); treat the report as untagged and ask for
+the contract ID, WASM hash and ledger instead. Neither registry table has a
+`Tag` column today, and no dated entry has a `**Deployment tag:**` line —
+adding them is part of applying a tag, which nobody has done.
+
 A report that names only a tag is not actionable. A report that names a tag,
 an ID, and a ledger is checkable.
 
@@ -211,3 +232,4 @@ Genuinely open. Writing a convention here does not settle who runs it.
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-11-18 | Replaced the thin stub with a proposed tag convention; explicitly no deployment is tagged |
+| 1.1 | 2026-12-19 | Added a cross-record lookup so one label can be found in all three records; major labels continue past `testnet-v2` |
