@@ -16,7 +16,8 @@ If you choose to run one, you own the setup, the funding, and the differences
 listed below.
 
 For the supported path, use public testnet with the values in
-[`network.toml`](network.toml) and the setup steps in
+[`network.toml`](network.toml), the Friendbot details in
+[`friendbot.md`](friendbot.md), and the setup steps in
 [`soroban-cli-identity-setup.md`](soroban-cli-identity-setup.md).
 
 ## Side-by-side comparison
@@ -26,9 +27,9 @@ For the supported path, use public testnet with the values in
 | Network passphrase | `Test SDF Network ; September 2015` (exact, including spaces around `;`) | Whatever your local node is configured with; for the common Stellar Quickstart standalone image this is often `Standalone Network ; February 2017`. Confirm against your node — a mismatch breaks every signature. |
 | Soroban RPC URL | `https://soroban-testnet.stellar.org` | A localhost endpoint you run yourself, e.g. `http://localhost:8000` (verify your container's published port). |
 | Horizon URL | `https://horizon-testnet.stellar.org` | The Horizon endpoint exposed by your local stack, if any. |
-| Friendbot | `https://friendbot.stellar.org` | Usually none unless you configure and run your own. Do not assume `stellar keys fund` will work against a custom network. |
+| Friendbot | `https://friendbot.stellar.org` (see [`friendbot.md`](friendbot.md)) | Usually none unless you configure and run your own. Do not assume `stellar keys fund` will work against a custom network. |
 | Funding mechanism | Friendbot sends free test XLM; `stellar keys fund <name> --network testnet` | You must fund accounts from a pre-funded root account or a faucet you provide. The CLI's built-in Friendbot flow does not apply to an arbitrary local network. |
-| Faucet | Friendbot is the de facto faucet; alternative routes are documented in `testnet/faucet/` | No shared faucet; you are the faucet. Repeated funding is manual. |
+| Faucet | Friendbot is the de facto faucet; alternative routes are documented in `testnet/faucet/` and [`friendbot.md`](friendbot.md) | No shared faucet; you are the faucet. Repeated funding is manual. |
 | Ledger close time | Real time (roughly every few seconds), controlled by the public network | Controlled by your node config; may be faster or require manual close/time-travel. Do not assume wall-clock-based expiry tests behave the same. |
 | Time travel | Not available; `expiry_ledger` advances with real ledgers | Local/dev tooling may let you advance ledger time. Useful for expiry testing, but it is a local-only behavior and not representative of testnet. |
 | Contract IDs | Recorded in `deployments/testnet.json` and `deployment-artifacts/contract-ids.txt`; change on every redeploy/reset | Minted by your own deploys on your own node; never appear in the repo's deployment records. |
@@ -97,8 +98,9 @@ test harness between the two, change **all** of the following together:
 - [ ] Soroban RPC URL: `https://soroban-testnet.stellar.org` vs your localhost
       RPC endpoint.
 - [ ] Horizon URL: `https://horizon-testnet.stellar.org` vs your local Horizon.
-- [ ] Friendbot URL: `https://friendbot.stellar.org` on testnet; a faucet/root
-      account you control locally.
+- [ ] Friendbot URL: `https://friendbot.stellar.org` on testnet (see
+      [`friendbot.md`](friendbot.md)); a faucet/root account you control
+      locally.
 - [ ] Funding method: `stellar keys fund --network testnet` vs manual funding
       from your local root account.
 - [ ] Contract IDs: current IDs from `deployments/testnet.json` /
@@ -118,6 +120,7 @@ them.
 ## Related documentation
 
 - [`network.toml`](network.toml) - machine-readable testnet network values
+- [`friendbot.md`](friendbot.md) - Friendbot URL and funding behaviour on testnet
 - [`soroban-cli-identity-setup.md`](soroban-cli-identity-setup.md) - identities,
   funding and network registration on testnet
 - [`nonce-tracking.md`](nonce-tracking.md) - nonce-safe signing pre-flight

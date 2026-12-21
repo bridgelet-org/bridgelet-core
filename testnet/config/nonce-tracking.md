@@ -250,11 +250,16 @@ stellar contract events \
 
 ## Related Documentation
 
+- `contracts/sweep_controller/src/lib.rs` - `execute_sweep` / `claim` entry points and nonce storage
+- `contracts/sweep_controller/src/authorization.rs` - Signature message scheme (`hash(destination + nonce + contract_id)`) and verification
 - `testnet/runbooks/failed-sweep-signature.md` - Signature failure diagnosis
+- `testnet/runbooks/nonce-desync.md` - Diagnosing and recovering from nonce desynchronization
+- `testnet/tooling/nonce-inspector-spec.md` - Specification for the nonce inspection tooling
+- `testnet/tooling/sweep-signer-integration-notes.md` - Integration notes for signing with the canonical signer
 - `testnet/registry/event-topics.md` - `sweep` event topic
 - `testnet/registry/verify-contract-live.md` - Health check includes nonce
 - `docs/SIGNATURE_FORMAT.md` - Detailed message format specification
-- `tools/sweep-signer/` - Off-chain signing tool (referenced, not edited here)
+- `tools/sweep-signer/` - Canonical off-chain signing tool (referenced contextually, not edited here)
 
 ---
 
@@ -289,7 +294,14 @@ contract ID and the wrong signing key.
 - [ ] Query `get_nonce()` on the **deployed testnet** `sweepController` from
   `deployments/testnet.json` (or `deployment-artifacts/contract-ids.txt`),
   immediately before signing. Do not use a nonce cached from a previous test run
-  or from another network.
+  or from another network. See `testnet/tooling/nonce-inspector-spec.md` for the
+  expected output shape and `testnet/runbooks/nonce-desync.md` if the value does
+  not match your expectation.
+- [ ] Confirm the nonce lifecycle assumption: it starts at `0` at `initialize()`,
+  increments by `1` after every successful `execute_sweep()` or `claim()`, and
+  never decrements. The verification logic lives in
+  `contracts/sweep_controller/src/authorization.rs` and the entry points in
+  `contracts/sweep_controller/src/lib.rs`.
 - [ ] Use the nonce as a big-endian `u64` (8 bytes) and keep it identical in the
   signer input and in the contract call. The signer tool handles XDR encoding of
   addresses for you; avoid hand-rolling it.
@@ -374,6 +386,10 @@ echo "nonce now=$NONCE_AFTER"
 ```
 
 > The `tools/sweep-signer` flags in step 2 are illustrative; check the tool's
-> `--help` in your checkout for the current argument names. The invariant that
-> matters is that the nonce passed to the signer is the one returned by the
-> immediately preceding `get_nonce()` call.
+> `--help` in your checkout for the current argument names, and see
+> `testnet/tooling/sweep-signer-integration-notes.md` for the canonical
+> invocation. The invariant that matters is that the nonce passed to the signer
+> is the one returned by the immediately preceding `get_nonce()` call. If the
+> on-chain nonce and the nonce you signed with disagree, follow
+> `testnet/runbooks/nonce-desync.md` rather than retrying with the same
+> signature.

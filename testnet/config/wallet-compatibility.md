@@ -130,3 +130,8 @@ accepts.
 - [`docs/SIGNATURE_FORMAT.md`](../../docs/SIGNATURE_FORMAT.md) - the
   `execute_sweep` signature format
 - [`tools/sweep-signer/`](../../tools/sweep-signer/) - canonical off-chain signer
+- [`../security/authorized-controller-confusion.md`](../security/authorized-controller-confusion.md) -
+  who is allowed to sign which flow, and why a "not authorized" error is often
+  a signer-identity mix-up rather than a wallet fault
+- [`../runbooks/failed-sweep-signature.md`](../runbooks/failed-sweep-signature.md) -
+  triage steps when `execute_sweep` rejects a signature
