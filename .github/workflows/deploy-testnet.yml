@@ -22,6 +22,9 @@ jobs:
         targets: wasm32v1-none
         components: rustfmt, clippy
 
+    - name: Verify wasm32v1-none target
+      run: rustup target list --installed | grep wasm32v1-none || (echo "wasm32v1-none not installed" && exit 1)
+
     - name: Install stellar-cli build dependencies
       run: |
         sudo apt-get update
@@ -99,8 +102,33 @@ jobs:
         CREATOR_ADDRESS: ${{ secrets.TESTNET_CREATOR_ADDRESS }}
         RESERVE_ADMIN_ADDRESS: ${{ secrets.TESTNET_RESERVE_ADMIN_ADDRESS }}
       run: |
+        if [ -z "$SIGNER_SECRET_KEY" ] || [ -z "$AUTHORIZED_SIGNER_PUBLIC_KEY" ] || [ -z "$RECOVERY_ADDRESS" ] || [ -z "$CREATOR_ADDRESS" ]; then
+          echo "❌ Missing required GitHub secrets: TESTNET_DEPLOYER_SECRET_KEY, TESTNET_AUTHORIZED_SIGNER_PUBLIC_KEY, TESTNET_RECOVERY_ADDRESS, TESTNET_CREATOR_ADDRESS"
+          echo "⚠️  Optional: TESTNET_RESERVE_ADMIN_ADDRESS (defaults to CREATOR_ADDRESS)"
+          exit 1
+        fi
         chmod +x scripts/deploy-testnet.sh
         ./scripts/deploy-testnet.sh
+
+    - name: Verify deployment artifacts
+      if: always()
+      run: |
+        if [ -f deployment-artifacts/contract-ids.txt ]; then
+          echo "✅ Contract IDs recorded"
+          cat deployment-artifacts/contract-ids.txt
+        else
+          echo "⚠️  contract-ids.txt not found"
+        fi
+
+    - name: Create deployment record
+      if: always()
+      run: |
+        if [ -f deployments/testnet.json ]; then
+          echo "✅ Deployment record created"
+          cat deployments/testnet.json
+        else
+          echo "⚠️  testnet.json not found"
+        fi
 
     - name: Upload contract IDs as artifacts
       uses: actions/upload-artifact@v4
