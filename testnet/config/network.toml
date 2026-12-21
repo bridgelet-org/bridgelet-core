@@ -15,6 +15,18 @@
 #   - testnet/docs/network-config.md   (prose version of these values)
 #
 # Bump schema_version only for breaking changes to key names or structure.
+#
+# Minimal loading example (Python 3.11+):
+#
+#   import os, tomllib
+#   with open("testnet/config/network.toml", "rb") as f:
+#       cfg = tomllib.load(f)
+#   for key, var in cfg["env_var_names"].items():
+#       os.environ[var] = cfg["network"][key]
+#
+# Contract IDs are intentionally NOT duplicated here: they change on every
+# redeploy and testnet reset, so loaders should read them from the paths in
+# [sources] instead.
 
 schema_version = 1
 
