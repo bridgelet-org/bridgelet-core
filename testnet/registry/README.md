@@ -39,14 +39,14 @@ This directory (`testnet/registry/`) serves as a lightweight, integrator-facing 
 | File | Purpose |
 |---|---|
 | [`reserve-contract-status.md`](reserve-contract-status.md) | ReserveContract: not deployed + not wired |
-| [`account-factory-status.md`](account-factory-status.md) | AccountFactory: not deployed + build/CI gaps |
+| [`account-factory-status.md`](account-factory-status.md) | AccountFactory: not deployed + build/CI gaps; lists exactly what is needed (build, deploy, CI test) before it can be marked deployed in `contract-status.md` |
 
 ### Operational Reference
 | File | Purpose |
 |---|---|
-| [`event-topics.md`](event-topics.md) | Exact event topics for indexer subscriptions |
-| [`admin-addresses.md`](admin-addresses.md) | Public admin/controller addresses on live contracts |
-| [`upgrade-history.md`](upgrade-history.md) | Contract upgrade log (WASM hash changes) |
+| [`event-topics.md`](event-topics.md) | Exact event topic/type strings emitted on testnet, for indexer subscriptions via Horizon/RPC |
+| [`admin-addresses.md`](admin-addresses.md) | Public (non-secret) admin/controller addresses on the live testnet contracts, for debugging authorization failures |
+| [`upgrade-history.md`](upgrade-history.md) | Contract upgrade log (date, old/new WASM hash, reason) for in-place `EphemeralAccount::upgrade()` events |
 | [`dependency-graph.md`](dependency-graph.md) | Visual call graph of live contracts |
 | [`known-test-accounts.md`](known-test-accounts.md) | Long-lived test accounts for demos |
 
@@ -112,6 +112,12 @@ Start here:
 3. **Verify health**: Run `verify-contract-live.md` procedures
 4. **Subscribe to events**: Use `event-topics.md` for indexer filters
 5. **Handle errors**: Consult `runbooks/` for failure scenarios
+
+Quick links to the documents most often needed by integrators:
+- **Event topic reference**: [`event-topics.md`](event-topics.md) - exact topic/type strings to filter on.
+- **Upgrade log**: [`upgrade-history.md`](upgrade-history.md) - correlate a behavior change to a specific upgrade.
+- **Admin address registry**: [`admin-addresses.md`](admin-addresses.md) - confirm whether a failed call is an authorization mismatch.
+- **AccountFactory status**: [`account-factory-status.md`](account-factory-status.md) - why it is not deployed and what is needed to add it.
 
 ## For Maintainers
 
