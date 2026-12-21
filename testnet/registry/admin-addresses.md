@@ -6,7 +6,9 @@ This document records the public addresses (not secret keys) currently configure
 
 ## Current Testnet Deployment
 
-> **Note**: As of 2026-09-24, no Bridgelet contracts are deployed on testnet. This document will be populated once contracts are deployed (see `testnet/registry/contract-status.md`).
+> **Note**: As of 2026-09-24, Bridgelet contracts are deployed on testnet. The values below are taken from the committed deployment record (`deployments/testnet.json`) and `deployment-artifacts/contract-ids.txt`. They have **not yet been confirmed on-chain** and are therefore marked **unverified — from deployment record** until the read-only queries in this document are run. See `testnet/registry/contract-status.md` for deployment status.
+>
+> **Only public addresses are recorded here.** No secret keys (`S...`) appear in this document or anywhere in this registry.
 
 ---
 
@@ -36,11 +38,39 @@ stellar contract invoke \
 # Output includes: creator, authorized_controller (inferred), admin (inferred)
 ```
 
-### Expected Values (Post-Deployment)
+### Current Values
 
-| Account ID | Creator | Authorized Controller | Admin | Notes |
-|---|---|---|---|---|
-| TBD | TBD | TBD (SweepController ID) | TBD | Will be populated after deployment |
+| Account ID | Creator | Authorized Controller | Admin | Last verified | Notes |
+|---|---|---|---|---|---|
+| `CB7Z22TXR6ZKG7MDXIGJL6QVQQ3L3DQOFR6JV325NZK4CTYWFPVZBBP3` | `GCKGORHRRXLVWDVPR565V6JTMYP43TGH4KH5X7REVW7AL4LMZZLF4PAA` | `CAJB4RRM5JRPXLITC5JUA7Q3LU2WQJDRPXVKMORXWHJJBPZRYWDJ5V4S` (SweepController) | `GCKGORHRRXLVWDVPR565V6JTMYP43TGH4KH5X7REVW7AL4LMZZLF4PAA` | Not yet verified — from deployment record | Unverified — from deployment record |
+
+Read-only confirmation commands:
+
+```bash
+# Creator (and recovery_address) via get_info()
+stellar contract invoke \
+  --id CB7Z22TXR6ZKG7MDXIGJL6QVQQ3L3DQOFR6JV325NZK4CTYWFPVZBBP3 \
+  --network testnet \
+  --source testnet-investigator \
+  -- \
+  get_info
+
+# Authorized controller
+stellar contract invoke \
+  --id CB7Z22TXR6ZKG7MDXIGJL6QVQQ3L3DQOFR6JV325NZK4CTYWFPVZBBP3 \
+  --network testnet \
+  --source testnet-investigator \
+  -- \
+  get_authorized_controller
+
+# Admin
+stellar contract invoke \
+  --id CB7Z22TXR6ZKG7MDXIGJL6QVQQ3L3DQOFR6JV325NZK4CTYWFPVZBBP3 \
+  --network testnet \
+  --source testnet-investigator \
+  -- \
+  get_admin
+```
 
 ---
 
@@ -71,11 +101,33 @@ If `authorized_destination` was set at `initialize()`:
 # 3. Check update_authorized_destination() - creator must authorize
 ```
 
-### Expected Values (Post-Deployment)
+### Current Values
 
-| Controller ID | Creator | Authorized Signer (Ed25519 Pubkey) | Locked Destination | Notes |
-|---|---|---|---|---|
-| TBD | TBD | TBD | TBD | Will be populated after deployment |
+| Controller ID | Creator | Authorized Signer (Ed25519 Pubkey) | Locked Destination | Last verified | Notes |
+|---|---|---|---|---|---|
+| `CAJB4RRM5JRPXLITC5JUA7Q3LU2WQJDRPXVKMORXWHJJBPZRYWDJ5V4S` | `GCKGORHRRXLVWDVPR565V6JTMYP43TGH4KH5X7REVW7AL4LMZZLF4PAA` | `16ac79d642e33ac696e822cc7175ad7ddd5587a9dd8b6942640cbb832a1ab4bf` | Unset (flexible) | Not yet verified — from deployment record | Unverified — from deployment record |
+
+Read-only confirmation commands:
+
+```bash
+# Creator
+stellar contract invoke \
+  --id CAJB4RRM5JRPXLITC5JUA7Q3LU2WQJDRPXVKMORXWHJJBPZRYWDJ5V4S \
+  --network testnet \
+  --source testnet-investigator \
+  -- \
+  get_creator
+
+# Authorized signer
+stellar contract invoke \
+  --id CAJB4RRM5JRPXLITC5JUA7Q3LU2WQJDRPXVKMORXWHJJBPZRYWDJ5V4S \
+  --network testnet \
+  --source testnet-investigator \
+  -- \
+  get_authorized_signer
+```
+
+If a getter is not available in the deployed interface, decode the contract instance entry via RPC as described in the "Read commands to confirm each value on-chain" section below.
 
 ---
 
@@ -99,11 +151,22 @@ stellar contract invoke \
   get_admin
 ```
 
-### Expected Values (Post-Deployment)
+### Current Values
 
-| ReserveContract ID | Admin | Notes |
-|---|---|---|
-| TBD | TBD | Not deployed |
+| ReserveContract ID | Admin | Last verified | Notes |
+|---|---|---|---|
+| `CBG3Y4GWFTL4D37JGV2XWAWC7EUQ7XGH4XM3SFLQYYSKPB2IYMAS54HY` | `GCKGORHRRXLVWDVPR565V6JTMYP43TGH4KH5X7REVW7AL4LMZZLF4PAA` | Not yet verified — from deployment record | Unverified — from deployment record |
+
+Read-only confirmation command:
+
+```bash
+stellar contract invoke \
+  --id CBG3Y4GWFTL4D37JGV2XWAWC7EUQ7XGH4XM3SFLQYYSKPB2IYMAS54HY \
+  --network testnet \
+  --source testnet-investigator \
+  -- \
+  get_admin
+```
 
 ---
 
@@ -122,11 +185,28 @@ stellar contract invoke \
 # Each batch has its own creator
 ```
 
+### Current Values
+
+| AccountFactory ID | Persistent Admin | Per-batch Creator | Last verified | Notes |
+|---|---|---|---|---|
+| `CDBY4L3NTLW4OBZZTY73VL3NNWO2AGFFGBRJVDL3IMKDDLFF2W57WK6H` | None | `GCKGORHRRXLVWDVPR565V6JTMYP43TGH4KH5X7REVW7AL4LMZZLF4PAA` (becomes admin/controller for created accounts) | Not yet verified — from deployment record | Unverified — from deployment record |
+
+Read-only confirmation command:
+
+```bash
+stellar contract invoke \
+  --id CDBY4L3NTLW4OBZZTY73VL3NNWO2AGFFGBRJVDL3IMKDDLFF2W57WK6H \
+  --network testnet \
+  --source testnet-investigator \
+  -- \
+  get_creator
+```
+
 ---
 
 ## Verification Checklist
 
-When contracts are deployed, verify and record:
+Re-run the read-only queries above and update the "Last verified" dates whenever the deployment is refreshed (e.g. after re-running `scripts/deploy-testnet.sh` or a testnet reset). Verify and record:
 
 ### EphemeralAccount
 - [ ] `creator` matches deployer
@@ -150,10 +230,11 @@ When contracts are deployed, verify and record:
 
 ## Security Notes
 
-1. **Never expose secret keys** - This document only records public addresses
+1. **Never expose secret keys** - This document only records public addresses; no secret (`S...`) keys appear here
 2. **Verify on-chain** - Always query contracts directly; deploy scripts/secrets may be stale
 3. **Monitor changes** - Track `upgrade()` events (EphemeralAccount) and `set_base_reserve()` (ReserveContract)
 4. **Rotation** - Document address rotation procedures for each role
+5. **Diagnosing failed `sweep()` calls** - If `sweep()` fails with an authorization error, compare the transaction caller against the `authorized_controller` listed above for the target `EphemeralAccount` (and the `creator`/`admin` where relevant). A mismatch is the most common cause of an authorization failure.
 
 ---
 
@@ -162,6 +243,9 @@ When contracts are deployed, verify and record:
 - `testnet/registry/contract-status.md` - Deployment status table
 - `testnet/registry/upgrade-history.md` - Contract upgrade log
 - `testnet/registry/verify-contract-live.md` - Health check procedures
+- `testnet/registry/known-test-accounts.md` - Known test accounts
+- `testnet/security/admin-key-hygiene.md` - Admin key hygiene guidance
+- `testnet/security/authorized-controller-confusion.md` - Authorized controller confusion troubleshooting
 - `testnet/config/nonce-tracking.md` - SweepController nonce inspection
 
 ---
@@ -171,6 +255,7 @@ When contracts are deployed, verify and record:
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-09-24 | Initial admin addresses registry template |
+| 1.1 | 2026-09-24 | Populated public admin/controller addresses from deployment record (unverified on-chain); added read-only query commands, re-verification checklist, and sweep() authorization diagnosis note |
 
 ---
 

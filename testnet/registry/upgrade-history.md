@@ -6,31 +6,31 @@
 
 ## Upgrade Log
 
-> **Note**: As of 2026-09-24, no Bridgelet contracts are deployed on testnet. This log will be populated once contracts are deployed and upgraded (see `testnet/registry/contract-status.md`).
+> **Note**: Bridgelet contracts were deployed to testnet on **2026-10-10T04:38:14Z** (per `deployments/testnet.json`; contract IDs also recorded in `deployment-artifacts/contract-ids.txt`). The tables below are seeded with the initial deployment rows. Append a new row for every subsequent in-place `upgrade()` call.
 
 ### EphemeralAccount Upgrades
 
 | Date | Contract ID | Old WASM Hash | New WASM Hash | Reason | Admin | Tx Hash |
 |---|---|---|---|---|---|---|
-| TBD | TBD | TBD | TBD | Initial deployment | TBD | TBD |
+| 2026-10-10T04:38:14Z | CB7Z22TXR6ZKG7MDXIGJL6QVQQ3L3DQOFR6JV325NZK4CTYWFPVZBBP3 | none (initial deploy) | 5e667ea0687341bdccc81538492143b573777dd04b2450cdeb89b02cee62c58e | Initial deployment | GCKGORHRRXLVWDVPR565V6JTMYP43TGH4KH5X7REVW7AL4LMZZLF4PAA | unknown |
 
 ### SweepController Upgrades
 
 | Date | Contract ID | Old WASM Hash | New WASM Hash | Reason | Admin | Tx Hash |
 |---|---|---|---|---|---|---|
-| TBD | TBD | TBD | TBD | Initial deployment | TBD | TBD |
+| 2026-10-10T04:38:14Z | See `deployments/testnet.json` / `deployment-artifacts/contract-ids.txt` | unknown (not in deployment record) | unknown (not in deployment record) | Initial deployment | unknown (not in deployment record) | unknown |
 
 ### ReserveContract Upgrades
 
 | Date | Contract ID | Old WASM Hash | New WASM Hash | Reason | Admin | Tx Hash |
 |---|---|---|---|---|---|---|
-| TBD | TBD | TBD | TBD | Initial deployment | TBD | TBD |
+| 2026-10-10T04:38:14Z | See `deployments/testnet.json` / `deployment-artifacts/contract-ids.txt` | unknown (not in deployment record) | unknown (not in deployment record) | Initial deployment | unknown (not in deployment record) | unknown |
 
 ### AccountFactory Upgrades
 
 | Date | Contract ID | Old WASM Hash | New WASM Hash | Reason | Admin | Tx Hash |
 |---|---|---|---|---|---|---|
-| TBD | TBD | TBD | TBD | Initial deployment | TBD | TBD |
+| 2026-10-10T04:38:14Z | See `deployments/testnet.json` / `deployment-artifacts/contract-ids.txt` | unknown (not in deployment record) | unknown (not in deployment record) | Initial deployment | unknown (not in deployment record) | unknown |
 
 ---
 
@@ -62,11 +62,22 @@ stellar contract invoke \
 
 ### Recording the Upgrade
 
-After successful upgrade, immediately record in this log:
+`upgrade()` emits **no contract event**, so the upgrade transaction is the only on-chain record of the change. Record the following immediately after a successful upgrade:
+
+1. **Before the upgrade**, read the contract's current code hash from its instance entry (`executable.wasm_hash`) — see the verification steps below — and note it as the `Old WASM Hash`.
+2. **Run the upgrade** (command above) and capture the transaction hash and ledger from the `stellar contract invoke` output.
+3. **After the upgrade**, read the instance entry again and confirm `executable.wasm_hash` equals the `New WASM Hash`.
+4. **Append a row** to the relevant contract table in the Upgrade Log above (and, if you prefer the extended format, the template at the end of this file), including date, contract ID, old/new WASM hashes, reason, admin address, and tx hash.
 
 ```markdown
-| 2026-09-24 | GABC... | abc123... | def456... | Fixed reserve reclaim bug | GADMIN... | txhash... |
+| 2026-10-10T04:38:14Z | CB7Z... | <old 64-hex> | <new 64-hex> | Fixed reserve reclaim bug | GCKG... | <tx hash> |
 ```
+
+Cross-references for this procedure:
+- [`testnet/registry/wasm-hash-reference.md`](wasm-hash-reference.md) — canonical WASM hash tracking
+- [`testnet/runbooks/upgrade-verification.md`](../runbooks/upgrade-verification.md) — post-upgrade verification runbook
+- [`testnet/registry/admin-addresses.md`](admin-addresses.md) — admin addresses authorized to call `upgrade()`
+- [`testnet/security/admin-key-hygiene.md`](../security/admin-key-hygiene.md) — handling of the admin key used for upgrades
 
 ### Verification After Upgrade
 
@@ -159,6 +170,7 @@ If an upgrade introduces critical bugs:
 - `testnet/registry/admin-addresses.md` - Admin addresses for upgrade auth
 - `testnet/registry/verify-contract-live.md` - Post-upgrade health checks
 - `testnet/registry/wasm-hash-reference.md` - WASM hash tracking
+- `testnet/security/admin-key-hygiene.md` - Admin key handling for upgrade authorization
 
 ---
 
@@ -167,6 +179,7 @@ If an upgrade introduces critical bugs:
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-09-24 | Initial upgrade history log template |
+| 1.1 | 2026-10-10 | Seeded initial deployment rows from `deployments/testnet.json`; documented recording procedure (no upgrade event emitted) |
 
 ---
 
@@ -180,7 +193,7 @@ Contracts on testnet may be upgraded in place rather than redeployed under a new
 | EXAMPLE 2026-11-01 (ILLUSTRATIVE, NOT REAL) | EphemeralAccount | CB7Z...EXAMPLE | aaaa... | bbbb... | EXAMPLE: "fix reserve reclaim rounding" | EXAMPLE: deadbeef | ustaxs |
 | EXAMPLE 2026-11-05 (ILLUSTRATIVE, NOT REAL) | EphemeralAccount | CB7Z...EXAMPLE | bbbb... | cccc... | EXAMPLE: "gas optimization in sweep" | EXAMPLE: cafebabe | ustaxs |
 
-Baseline: `deployments/testnet.json` records `config.ephemeralAccountWasmHash = 5e667ea0687341bdccc81538492143b573777dd04b2450cdeb89b02cee62c58e` as the initially deployed `EphemeralAccount` WASM (deployedAt `2026-10-10T04:38:14Z`). Use this as the "old hash" for the first upgrade you record if no earlier log entry exists.
+Baseline: `deployments/testnet.json` records `config.ephemeralAccountWasmHash = 5e667ea0687341bdccc81538492143b573777dd04b2450cdeb89b02cee62c58e` as the initially deployed `EphemeralAccount` WASM (deployedAt `2026-10-10T04:38:14Z`), deployed at contract ID `CB7Z22TXR6ZKG7MDXIGJL6QVQQ3L3DQOFR6JV325NZK4CTYWFPVZBBP3` with admin `GCKGORHRRXLVWDVPR565V6JTMYP43TGH4KH5X7REVW7AL4LMZZLF4PAA`. Use this as the "old hash" for the first upgrade you record if no earlier log entry exists. For `SweepController`, `ReserveContract`, and `AccountFactory`, the deployment record does not include WASM hashes; record them as `unknown (not in deployment record)` rather than guessing.
 
 ### Steps to verify an upgrade happened
 
