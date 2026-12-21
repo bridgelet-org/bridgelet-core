@@ -6,13 +6,37 @@ This document maintains a small set of long-lived, intentionally non-swept testn
 
 ## Account Registry
 
-| Account ID | Purpose | Created | Expiry Ledger | Status | Notes |
-|---|---|---|---|---|---|
-| TBD | Demo account for screenshots | TBD | TBD | Pending deployment | Will be created after EphemeralAccount deployed |
-| TBD | Integration test fixture | TBD | TBD | Pending deployment | Reserved for SDK test suite |
-| TBD | Documentation walkthrough | TBD | TBD | Pending deployment | Used in CLI examples |
+All rows below are **templates only**. Every value is a `PLACEHOLDER`; copy a row when nominating a real account and replace each placeholder with verified values. Do not treat any placeholder as a live address or contract ID.
 
-> **Note**: Accounts will be added once `EphemeralAccount` is deployed to testnet (see `testnet/registry/contract-status.md`).
+| Label | Contract ID | Ephemeral account address | Purpose | Funding source | Expiry ledger | Sweep/expiry exemption status | Owner/contact | Last verified |
+|---|---|---|---|---|---|---|---|---|
+| PLACEHOLDER (e.g. `demo-screenshots-01`) | PLACEHOLDER (`C...`) | PLACEHOLDER (`G...` account address) | PLACEHOLDER (e.g. screenshots) | PLACEHOLDER (e.g. `testnet-known-accounts` identity) | PLACEHOLDER (far-future ledger) | PLACEHOLDER (e.g. `exempt: non-swept, no sweep runbook`) | PLACEHOLDER (GitHub handle or team) | PLACEHOLDER (YYYY-MM-DD) |
+| PLACEHOLDER (e.g. `docs-walkthrough-01`) | PLACEHOLDER (`C...`) | PLACEHOLDER (`G...` account address) | PLACEHOLDER (e.g. CLI examples) | PLACEHOLDER (e.g. `testnet-known-accounts` identity) | PLACEHOLDER (far-future ledger) | PLACEHOLDER (e.g. `exempt: non-swept, no sweep runbook`) | PLACEHOLDER (GitHub handle or team) | PLACEHOLDER (YYYY-MM-DD) |
+| PLACEHOLDER (e.g. `sdk-fixture-01`) | PLACEHOLDER (`C...`) | PLACEHOLDER (`G...` account address) | PLACEHOLDER (e.g. SDK integration test fixture) | PLACEHOLDER (e.g. `testnet-known-accounts` identity) | PLACEHOLDER (far-future ledger) | PLACEHOLDER (e.g. `exempt: non-swept, no sweep runbook`) | PLACEHOLDER (GitHub handle or team) | PLACEHOLDER (YYYY-MM-DD) |
+
+> **Note**: Accounts will be added once `EphemeralAccount` is deployed to testnet (see `testnet/registry/contract-status.md`). Until then, every row above is a template and must not be referenced as a live account.
+
+## Non-Sweep Policy
+
+These accounts are **intentionally non-swept**. They exist so documentation, screenshots, and integration fixtures keep working even when other testnet accounts are swept or expire.
+
+- **Never sweep**: do not route these accounts through `SweepController::execute_sweep()`, `claim()`, or any sweep runbook or automation. They are explicitly exempt from sweep and expiry-reclaim workflows.
+- **Far-future expiry**: set `expiry_ledger` at least one year out, preferably 10+ years (~63M ledgers), so the account does not lapse during its documentation lifetime.
+- **Labeled non-production**: in every doc, screenshot, or fixture that references one, mark it explicitly as a non-production, test-only account so it is never mistaken for a real user account.
+- **Funded above minimum threshold**: maintain fee-payer balance above the re-funding trigger documented in `testnet/monitoring/balance-thresholds.md` so demonstrations and CI fixtures never fail mid-presentation due to gas exhaustion.
+- **Record the exemption**: the `Sweep/expiry exemption status` column must state that the account is exempt from sweep and expiry reclaim, and the `Owner/contact` column must name a responsible person or team.
+
+## Requesting Additions or Replacements
+
+To nominate a new known account, or to replace one that was lost in a testnet reset or accidentally swept:
+
+1. Open an issue or PR against this file using the nomination form below.
+2. Create the account following the Creation Procedure above, using a dedicated identity and a far-future `expiry_ledger`.
+3. Fill in every column of the Account Registry table with verified values — no `PLACEHOLDER` text may remain in a live row.
+4. Confirm the account is exempt from sweep and expiry reclaim and that its owner/contact is recorded.
+5. Update every doc, screenshot, or fixture that referenced a replaced account.
+6. Follow the demo account etiquette in `testnet/policies/demo-account-etiquette.md` and the registry conventions in `testnet/registry/README.md`.
+=======
 
 ## Creation Procedure
 
@@ -81,6 +105,8 @@ Example reference:
 
 ## Related Documentation
 
+- `testnet/policies/demo-account-etiquette.md` - Etiquette for demo and known test accounts
+- `testnet/registry/README.md` - Registry conventions and entry format
 - `testnet/registry/contract-status.md` - Contract deployment status
 - `testnet/registry/verify-contract-live.md` - Health check procedures
 - `docs/api-reference.md` - CLI examples using known accounts
@@ -98,12 +124,7 @@ Example reference:
 
 ## Long-lived account nomination form and invariants
 
-The rows below are templates only. Every value is a `PLACEHOLDER`; copy a row when nominating a real account and replace each placeholder with verified values. Do not treat any placeholder as a live address or contract ID.
-
-| Label | Contract ID | Ephemeral account address | expiry_ledger | Purpose | Last checked |
-|---|---|---|---|---|---|
-| PLACEHOLDER (e.g. `demo-screenshots-01`) | PLACEHOLDER (`C...`) | PLACEHOLDER (`G...` account address) | PLACEHOLDER (far-future ledger) | PLACEHOLDER (e.g. screenshots) | PLACEHOLDER (YYYY-MM-DD) |
-| PLACEHOLDER (e.g. `docs-walkthrough-01`) | PLACEHOLDER (`C...`) | PLACEHOLDER (`G...` account address) | PLACEHOLDER (far-future ledger) | PLACEHOLDER (e.g. CLI examples) | PLACEHOLDER (YYYY-MM-DD) |
+The nomination form is the Account Registry table above. Its rows are templates only: every value is a `PLACEHOLDER`; copy a row when nominating a real account and replace each placeholder with verified values. Do not treat any placeholder as a live address or contract ID.
 
 ### Invariants for every nominated account
 
@@ -111,6 +132,8 @@ The rows below are templates only. Every value is a `PLACEHOLDER`; copy a row wh
 - **Never swept**: these accounts must never be swept or have their reserve reclaimed. Do not route them through `SweepController::execute_sweep()` / `claim()` or any sweep runbook.
 - **Labeled non-production**: in every doc, screenshot, or fixture that references one, mark it explicitly as a non-production, test-only account so it is never mistaken for a real user account.
 - **Funded above minimum threshold**: maintain fee-payer balance above the re-funding trigger documented in `testnet/monitoring/balance-thresholds.md` so demonstrations and CI fixtures never fail mid-presentation due to gas exhaustion.
+- **Named owner**: every row records an owner/contact responsible for quarterly verification and replacement.
+- **Exemption recorded**: every row states its sweep/expiry exemption status explicitly.
 
 ### Quarterly check procedure
 
