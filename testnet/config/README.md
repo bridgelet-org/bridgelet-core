@@ -41,6 +41,8 @@ Those are the source of truth. Templates in this directory may reference or mirr
 | File | Purpose |
 |---|---|
 | [`network.toml`](network.toml) | Machine-readable testnet network values (passphrase, Horizon URL, Soroban RPC URL, Friendbot URL). Load this file instead of copying values out of the docs. |
+| [`contract-ids.example.toml`](contract-ids.example.toml) | Template for your own local contract-ID config (`ephemeral_account_id`, `sweep_controller_id`, `reserve_contract_id`, `account_factory_id`). Copy it, fill it in locally, and do not commit the filled copy. It contains placeholders, not deployed IDs. |
+| [`friendbot.md`](friendbot.md) | Friendbot funding for Bridgelet test identities: creator/deployer, recipient/destination, relayer, and reusable test pools. |
 | [`soroban-cli-identity-setup.md`](soroban-cli-identity-setup.md) | Testnet setup with `stellar keys generate`, `stellar keys fund` and `stellar network add`. |
 
 ## Loading `network.toml`
