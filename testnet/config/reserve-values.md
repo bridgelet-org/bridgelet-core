@@ -14,7 +14,8 @@ value in ReserveContract won't change what an ephemeral account tracks,
 reclaims, or reports in its events.
 
 This page explains exactly what happens, so that reserve-reclaim tests assert
-the right numbers.
+the right numbers. Run the [pre-flight checklist](environment-checklist.md)
+first: a stale contract ID or wrong passphrase can look like a reserve bug.
 
 ---
 
@@ -129,6 +130,16 @@ stellar contract invoke --id <RESERVE_CONTRACT_ID> --network testnet --source te
 
 If a future change makes EphemeralAccount (or AccountFactory) read
 ReserveContract, for example at `initialize`, update this page, the README's
-known-issues entry, and [`../docs/changelog.md`](../docs/changelog.md) in the
-same change. The [reserve contract status](../registry/reserve-contract-status.md)
-page tracks the ReserveContract deployment itself.
+known-issues entry, [`../docs/changelog.md`](../docs/changelog.md) and
+[`CHANGELOG-config.md`](CHANGELOG-config.md) in the same change. The
+[reserve contract status](../registry/reserve-contract-status.md) page tracks
+the ReserveContract deployment itself.
+
+---
+
+## Related
+
+- [`environment-checklist.md`](environment-checklist.md): pre-flight checks before a reserve test
+- [`CHANGELOG-config.md`](CHANGELOG-config.md): changes to files in `testnet/config/`
+- [`../docs/changelog.md`](../docs/changelog.md): changes to the deployed contracts
+- [`../registry/wasm-hash-reference.md`](../registry/wasm-hash-reference.md): deployed WASM hashes

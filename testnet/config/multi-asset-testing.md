@@ -5,6 +5,10 @@ sweep covers all of them in one call. Testing that properly takes more than
 native XLM. This page lists testnet tokens that are already available and
 shows how to issue your own.
 
+Run the [pre-flight checklist](environment-checklist.md) before a multi-asset
+test run. An unfunded identity, a wrong passphrase or a stale contract ID
+produces errors that look like token or sweep bugs.
+
 ---
 
 ## First: what the contracts do with an asset
@@ -172,6 +176,8 @@ event pagination, see
 
 ## Related
 
+- [`environment-checklist.md`](environment-checklist.md): pre-flight checks before a test run
+- [`CHANGELOG-config.md`](CHANGELOG-config.md): changes to the token/SAC guidance on this page
 - [`../examples/multi-asset-sweep.md`](../examples/multi-asset-sweep.md)
 - [`../runbooks/multi-payment-edge-cases.md`](../runbooks/multi-payment-edge-cases.md)
 - [`../faucet/README.md`](../faucet/README.md): XLM funding
