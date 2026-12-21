@@ -8,12 +8,39 @@ Alongside contract IDs, this document records the WASM hash each deployed testne
 
 > **Note**: As of 2026-09-24, no Bridgelet contracts are deployed on testnet. This table will be populated once contracts are deployed (see `testnet/registry/contract-status.md`).
 
-| Contract | Contract ID | WASM Hash | Commit SHA | Deploy Date | Deployed By |
-|---|---|---|---|---|---|
-| EphemeralAccount | TBD | TBD | TBD | TBD | TBD |
-| SweepController | TBD | TBD | TBD | TBD | TBD |
-| ReserveContract | TBD | TBD | TBD | TBD | TBD |
-| AccountFactory | TBD | TBD | TBD | TBD | TBD |
+Values below are taken from the committed `deployments/testnet.json`. A hash is recorded only where the deployment record actually contains one; where it does not, the entry is marked **unavailable** rather than guessed. "Last Verified" is the date the on-chain hash was last confirmed against the recorded value (see the verification command below).
+
+| Contract | Contract ID | Deployed WASM Hash | Source Commit/Tag | Deploy Date | Deployed By | Last Verified |
+|---|---|---|---|---|---|---|
+| EphemeralAccount | `CB7Z22TXR6ZKG7MDXIGJL6QVQQ3L3DQOFR6JV325NZK4CTYWFPVZBBP3` | `5e667ea0687341bdccc81538492143b573777dd04b2450cdeb89b02cee62c58e` | not recorded in `deployments/testnet.json` | not recorded in `deployments/testnet.json` | not recorded in `deployments/testnet.json` | not yet verified on-chain |
+| SweepController | `CAJB4RRM5JRPXLITC5JUA7Q3LU2WQJDRPXVKMORXWHJJBPZRYWDJ5V4S` | unavailable (not present in the deployment record) | not recorded in `deployments/testnet.json` | not recorded in `deployments/testnet.json` | not recorded in `deployments/testnet.json` | not yet verified on-chain |
+| ReserveContract | `CBG3Y4GWFTL4D37JGV2XWAWC7EUQ7XGH4XM3SFLQYYSKPB2IYMAS54HY` | unavailable (not present in the deployment record) | not recorded in `deployments/testnet.json` | not recorded in `deployments/testnet.json` | not recorded in `deployments/testnet.json` | not yet verified on-chain |
+| AccountFactory | `CDBY4L3NTLW4OBZZTY73VL3NNWO2AGFFGBRJVDL3IMKDDLFF2W57WK6H` | unavailable (not present in the deployment record) | not recorded in `deployments/testnet.json` | not recorded in `deployments/testnet.json` | not recorded in `deployments/testnet.json` | not yet verified on-chain |
+
+> **Important**: The deploy script deploys only `ephemeral_account` and `sweep_controller`. The presence of an ID for `reserve_contract` or `account_factory` in `deployments/testnet.json` does **not** confirm a live deployment — verify any ID on-chain before relying on it.
+
+### Refreshing this table after an upgrade
+
+1. Run the verification command below for each contract ID to read the current on-chain WASM hash.
+2. Update the **Deployed WASM Hash** and **Last Verified** columns for any contract whose hash changed.
+3. Record the new hash, commit/tag, and date in `testnet/registry/upgrade-history.md`.
+4. Update `testnet/registry/last-verified.json` with the new verification timestamp.
+5. Update `testnet/registry/contract-status.md` if a contract was newly deployed or retired.
+6. Re-run the health checks in `testnet/registry/verify-contract-live.md`.
+
+### Verification command
+
+```bash
+# Read the on-chain WASM hash for a deployed contract
+stellar contract info hash --id <CONTRACT_ID> --network testnet
+
+# Example: EphemeralAccount
+stellar contract info hash \
+  --id CB7Z22TXR6ZKG7MDXIGJL6QVQQ3L3DQOFR6JV325NZK4CTYWFPVZBBP3 \
+  --network testnet
+```
+
+Compare the output with the **Deployed WASM Hash** column above. A mismatch means the contract was upgraded or deploy drift occurred — investigate and update `testnet/registry/upgrade-history.md`.
 
 ---
 
@@ -142,6 +169,7 @@ Pair with `testnet/registry/last-verified.json` - if WASM hash in this doc doesn
 - `testnet/registry/last-verified.json` - Machine-readable timestamps
 - `testnet/registry/upgrade-history.md` - Upgrade log (WASM hash changes)
 - `testnet/registry/verify-contract-live.md` - Health checks
+- `deployments/testnet.json` - Source of the contract IDs and recorded WASM hashes in the table above
 
 ---
 
@@ -155,7 +183,7 @@ Pair with `testnet/registry/last-verified.json` - if WASM hash in this doc doesn
 
 ## Recorded WASM hashes snapshot
 
-The table below snapshots the WASM hash recorded in the committed `deployments/testnet.json`, alongside the contract ID from the same record. This lets a maintainer confirm that testnet runs the code in this exact commit without access to deploy-pipeline artifacts. A hash is filled in only where the deployment record actually contains one.
+The table below snapshots the WASM hash recorded in the committed `deployments/testnet.json`, alongside the contract ID from the same record. This lets a maintainer confirm that testnet runs the code in this exact commit without access to deploy-pipeline artifacts. A hash is filled in only where the deployment record actually contains one. The same values are mirrored in the **Current WASM Hashes** table above; keep both in sync when refreshing.
 
 | Contract | Contract ID (from `deployments/testnet.json`) | Recorded WASM hash |
 |---|---|---|
