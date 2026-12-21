@@ -1,227 +1,99 @@
-# Getting Started on Testnet
+# Five-minute Testnet quickstart
 
-Make your first `EphemeralAccount::initialize()` and `record_payment()` calls
-against the Bridgelet testnet deployment. This takes about five minutes.
+Use the Stellar CLI to create and initialize a fresh `EphemeralAccount`, then
+record a sample XLM payment on Stellar Testnet.
 
-Network endpoints, the passphrase and the contract IDs are listed in
-[network-config.md](network-config.md). Unfamiliar term below? Check the
-[glossary](glossary.md).
+## Before you start
 
-## Read this first: why you deploy your own instance
+- Install `stellar` CLI 23.4.1, plus `curl` and `jq`.
+- Testnet is built into the CLI as `--network testnet`. Its Soroban RPC is
+  `https://soroban-testnet.stellar.org` and its passphrase is
+  `Test SDF Network ; September 2015`. See [network-config.md](network-config.md).
+- The latest checked-in deployment record lists the shared `EphemeralAccount`
+  ID as
+  `CB7Z22TXR6ZKG7MDXIGJL6QVQQ3L3DQOFR6JV325NZK4CTYWFPVZBBP3` and its installed
+  WASM hash as
+  `5e667ea0687341bdccc81538492143b573777dd04b2450cdeb89b02cee62c58e`; the
+  `SweepController` ID is
+  `CAJB4RRM5JRPXLITC5JUA7Q3LU2WQJDRPXVKMORXWHJJBPZRYWDJ5V4S`. Native XLM's
+  Stellar Asset Contract ID is
+  `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. Testnet can
+  reset, so these recorded values are not proof that a contract is still live.
+  The shared instance is already initialized; do **not** call `initialize` on
+  it. This walkthrough creates a fresh instance from its WASM.
 
-Each EphemeralAccount contract instance represents **one** ephemeral
-account, and `initialize()` can be called only once per instance. The shared
-instance `CB7Z22TXR6ZKG7MDXIGJL6QVQQ3L3DQOFR6JV325NZK4CTYWFPVZBBP3` is
-already initialized, so if you call `initialize()` on it you get
-`Error(Contract, #1)` (`AlreadyInitialized`). Its expiry ledger has also
-passed, so it is no use for testing payments.
-
-Instead, create a fresh instance from the EphemeralAccount WASM that is
-already installed on testnet. You don't need to build anything:
-
-```
-EPHEMERAL_WASM_HASH=5e667ea0687341bdccc81538492143b573777dd04b2450cdeb89b02cee62c58e
-```
-
-This is the WASM behind the deployed contract ID. Its interface is:
-
-```rust
-initialize(creator: Address, expiry_ledger: u32, recovery_address: Address,
-           authorized_controller: Address, admin: Address) -> Result<(), Error>
-record_payment(amount: i128, asset: Address) -> Result<(), Error>
-```
-
-> This matches `main` as of this writing. If the deployed interface changes,
-> it will be recorded in [changelog.md](changelog.md).
-
-`initialize` must be signed by `creator`. `record_payment` requires no
-signature: the deployed contract does not check who calls it.
-
-In this walkthrough your own key plays every role: creator, recovery
-address, authorized controller and admin. In production,
-`authorized_controller` is the
-SweepController contract, which records payments and runs sweeps.
-
----
-
-## Option A: stellar-cli
-
-Prerequisites: [stellar-cli](https://developers.stellar.org/docs/tools/cli)
-v22 or later (`cargo install --locked stellar-cli`), plus `curl` and `jq`.
-
-### 1. Create and fund a testnet identity
+## 1. Create and fund a test identity
 
 ```bash
 stellar keys generate alice --network testnet --fund
 ME=$(stellar keys address alice)
 ```
 
-### 2. Deploy your own EphemeralAccount instance
+`alice` is used as the transaction signer, creator, recovery address,
+controller, and admin for this smoke test. Use separate identities and a
+SweepController as the authorized controller in a real integration.
+
+## 2. Deploy a fresh `EphemeralAccount`
+
+Read the installed WASM hash from the deployment record, then deploy a new
+instance that can be initialized:
 
 ```bash
+EPHEMERAL_WASM_HASH=$(jq -er '.config.ephemeralAccountWasmHash' deployments/testnet.json)
 EA_ID=$(stellar contract deploy \
-  --wasm-hash 5e667ea0687341bdccc81538492143b573777dd04b2450cdeb89b02cee62c58e \
+  --wasm-hash "$EPHEMERAL_WASM_HASH" \
   --source alice \
   --network testnet)
 echo "EphemeralAccount: $EA_ID"
 ```
 
-### 3. Call `initialize()`
+## 3. Initialize it
 
-`expiry_ledger` must be later than the current ledger. This sets it about
-14 hours ahead:
+`expiry_ledger` must be greater than the current ledger. Adding 10,000 ledgers
+gives roughly 14 hours:
 
 ```bash
-LATEST=$(curl -s https://soroban-testnet.stellar.org \
+LATEST=$(curl -fsS https://soroban-testnet.stellar.org \
   -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}' | jq .result.sequence)
+  -d '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}' \
+  | jq -er '.result.sequence')
 
 stellar contract invoke --id "$EA_ID" --source alice --network testnet \
   -- initialize \
   --creator "$ME" \
-  --expiry_ledger $((LATEST + 10000)) \
+  --expiry_ledger "$((LATEST + 10000))" \
   --recovery_address "$ME" \
   --authorized_controller "$ME" \
   --admin "$ME"
 ```
 
-### 4. Call `record_payment()`
+## 4. Record a sample XLM payment
 
-Record a 100 XLM payment. Amounts are in stroops (1 XLM = 10,000,000
-stroops), and `asset` is the asset's Stellar Asset Contract address:
+Amounts are in stroops (1 XLM = 10,000,000 stroops). `record_payment` records
+payment metadata; it does **not** transfer XLM or verify that a payment was
+made. Each instance accepts one recorded payment per asset.
 
 ```bash
-XLM=$(stellar contract id asset --asset native --network testnet)
-# -> CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+XLM_ASSET_ID=$(stellar contract id asset --asset native --network testnet)
 
 stellar contract invoke --id "$EA_ID" --source alice --network testnet \
   -- record_payment \
   --amount 1000000000 \
-  --asset "$XLM"
+  --asset "$XLM_ASSET_ID"
 ```
 
-### 5. Check the result
+## 5. Confirm the result
 
 ```bash
-stellar contract invoke --id "$EA_ID" --source alice --network testnet -- get_info
+stellar contract invoke --id "$EA_ID" --source alice --network testnet \
+  --send no -- get_info
 ```
 
-You should see `"status": 1` (`PaymentReceived`), `"payment_count": 1`,
-and your payment in `payments`.
+The result should show `status: 1` (`PaymentReceived`), `payment_count: 1`,
+and the recorded amount and XLM asset. The `--send no` read simulates without
+submitting a transaction.
 
----
-
-## Option B: JavaScript SDK
-
-Prerequisites: Node 18 or later and `npm i @stellar/stellar-sdk`. Save the
-script as `quickstart.mjs` and run it with `node quickstart.mjs`.
-
-```js
-import {
-  Keypair, Networks, TransactionBuilder, Operation, Address, Asset,
-  Contract, nativeToScVal, scValToNative, rpc,
-} from '@stellar/stellar-sdk';
-import { randomBytes } from 'node:crypto';
-
-const PASSPHRASE = Networks.TESTNET; // "Test SDF Network ; September 2015"
-const server = new rpc.Server('https://soroban-testnet.stellar.org');
-const EPHEMERAL_WASM_HASH =
-  '5e667ea0687341bdccc81538492143b573777dd04b2450cdeb89b02cee62c58e';
-
-// 1. Create and fund a throwaway key (swap in Keypair.fromSecret(...) to reuse one)
-const me = Keypair.random();
-await fetch(`https://friendbot.stellar.org/?addr=${me.publicKey()}`);
-
-// Build, simulate, sign, submit and wait for a single operation
-async function submit(op) {
-  const source = await server.getAccount(me.publicKey());
-  let tx = new TransactionBuilder(source, { fee: '1000000', networkPassphrase: PASSPHRASE })
-    .addOperation(op).setTimeout(60).build();
-  tx = await server.prepareTransaction(tx); // simulation + resource fees + auth
-  tx.sign(me);
-  const sent = await server.sendTransaction(tx);
-  if (sent.status === 'ERROR') throw new Error(JSON.stringify(sent.errorResult));
-  const res = await server.pollTransaction(sent.hash);
-  if (res.status !== 'SUCCESS') throw new Error(`tx ${sent.hash}: ${res.status}`);
-  return res.returnValue && scValToNative(res.returnValue);
-}
-
-// 2. Deploy a fresh EphemeralAccount instance from the installed WASM
-const contractId = (await submit(Operation.createCustomContract({
-  address: new Address(me.publicKey()),
-  wasmHash: Buffer.from(EPHEMERAL_WASM_HASH, 'hex'),
-  salt: randomBytes(32),
-}))).toString();
-const ea = new Contract(contractId);
-console.log('EphemeralAccount:', contractId);
-
-// 3. initialize(creator, expiry_ledger, recovery_address, authorized_controller, admin)
-const { sequence } = await server.getLatestLedger();
-const meAddr = nativeToScVal(me.publicKey(), { type: 'address' });
-await submit(ea.call('initialize',
-  meAddr,                                           // creator
-  nativeToScVal(sequence + 10_000, { type: 'u32' }), // expiry_ledger (~14h)
-  meAddr,                                           // recovery_address
-  meAddr,                                           // authorized_controller
-  meAddr,                                           // admin
-));
-console.log('initialize: ok');
-
-// 4. record_payment(amount, asset): 100 XLM, in stroops
-const xlm = Asset.native().contractId(PASSPHRASE);
-await submit(ea.call('record_payment',
-  nativeToScVal(1_000_000_000n, { type: 'i128' }),
-  nativeToScVal(xlm, { type: 'address' }),
-));
-console.log('record_payment: ok');
-
-// 5. Read back with a simulation (read-only, no fee)
-const read = new TransactionBuilder(await server.getAccount(me.publicKey()),
-  { fee: '100', networkPassphrase: PASSPHRASE })
-  .addOperation(ea.call('get_info')).setTimeout(30).build();
-const sim = await server.simulateTransaction(read);
-console.log(scValToNative(sim.result.retval));
-```
-
-Expected output (IDs will differ):
-
-```
-EphemeralAccount: CBJK5JAUX5GMMHWQ4K5ZOCNZ6MKNFEGDTJRLATJGJJ7DCLY5BIT7PLQN
-initialize: ok
-record_payment: ok
-{ creator: 'G...', expiry_ledger: 4844034, payment_count: 1, payment_received: true,
-  payments: [ { amount: 1000000000n, asset: 'CDLZ...CYSC', timestamp: ... } ],
-  recovery_address: 'G...', status: 1, swept_to: undefined }
-```
-
-This script was run successfully against testnet on 2026-09-23.
-
----
-
-## Troubleshooting
-
-`record_payment` only records a payment on-chain. It does not move funds and
-does not check the account's token balance. Detecting the inbound payment,
-for example through Horizon, is the caller's job.
-
-| Error | Meaning | Fix |
-|---|---|---|
-| `Error(Contract, #1)` | `AlreadyInitialized` | You called `initialize` on an instance that was already initialized, such as the shared deployed ID. Deploy your own instance (step 2). |
-| `Error(Contract, #2)` | `NotInitialized` | Call `initialize` before `record_payment`. |
-| `Error(Contract, #4)` | `InvalidAmount` | `amount` must be greater than 0. |
-| `Error(Contract, #5)` | `InvalidExpiry` | `expiry_ledger` must be later than the current ledger. Fetch the latest ledger again and add a margin. |
-| `Error(Contract, #13)` | `DuplicateAsset` | A payment for this asset is already recorded. Each instance accepts one payment per asset. |
-| `Error(Contract, #14)` | `TooManyPayments` | An instance holds at most 10 assets. |
-| `Error(Auth, InvalidAction)` | The transaction on `initialize` wasn't signed by `creator` | Sign with the same key you passed as `--creator`. |
-| `txBadSeq` / account not found | The source account isn't funded | Run friendbot again. |
-
-The full list of error codes is in
-[`contracts/ephemeral_account/src/errors.rs`](../../contracts/ephemeral_account/src/errors.rs).
-
-## Next steps
-
-- Go through SweepController so that `authorized_controller` is the
-  SweepController contract (`CAJB4RRM5JRPXLITC5JUA7Q3LU2WQJDRPXVKMORXWHJJBPZRYWDJ5V4S`)
-  rather than your own key. See [docs/api-reference.md](../../docs/api-reference.md).
-- For signing sweep authorizations, see
-  [docs/SIGNATURE_FORMAT.md](../../docs/SIGNATURE_FORMAT.md).
+For the full interface, see the [API reference](../../docs/api-reference.md)
+and [Soroban CLI quick reference](soroban-cli-quickref.md). For current
+deployment IDs and reset caveats, see [network-config.md](network-config.md)
+and [the live-contract verification procedure](../registry/verify-contract-live.md).
