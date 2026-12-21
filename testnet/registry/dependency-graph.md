@@ -231,3 +231,57 @@ ASCII fallback (`[X]` = live/deployed node, `(X)` = dashed/disconnected node, `-
 ```
 
 Legend: solid nodes and solid arrows are live on testnet today and show caller-to-callee direction — `SweepController::execute_sweep` invokes `EphemeralAccount::sweep`, and `SweepController::claim` invokes `EphemeralAccount::sweep_claim`. Dashed nodes and dashed arrows mark `ReserveContract` and `AccountFactory` as disconnected from this graph because they are undeployed/unwired per the README and `testnet/docs/overview.md`; their links describe only intended future integrations, not calls that happen on-chain today.
+
+---
+
+## Live Call Topology at a Glance (Issue #1187 Addendum)
+
+One simple picture of who calls whom **on testnet today**: the only live edge is
+`SweepController` → `EphemeralAccount`, entered from `SweepController`'s two
+public entry points.
+
+```mermaid
+flowchart LR
+    SC["SweepController (deployed)"]
+    EA["EphemeralAccount (deployed)"]
+
+    SC -->|"execute_sweep() calls sweep()"| EA
+    SC -->|"claim() calls sweep_claim()"| EA
+```
+
+`ReserveContract` and `AccountFactory` are **not** part of this graph: they are
+undeployed and unwired, so they sit off to the side as detached nodes:
+
+```mermaid
+flowchart LR
+    SC["SweepController (deployed)"]
+    EA["EphemeralAccount (deployed)"]
+    RC["ReserveContract (not deployed)"]:::off
+    AF["AccountFactory (not deployed)"]:::off
+
+    SC -->|"execute_sweep() calls sweep()"| EA
+    SC -->|"claim() calls sweep_claim()"| EA
+    RC -.->|"intended base-reserve read (unwired)"| EA
+    AF -.->|"intended batch_initialize (unwired)"| EA
+
+    classDef off stroke-dasharray: 5 5,stroke:#888888,color:#888888;
+```
+
+ASCII fallback (`[ ]` = live/deployed node, `( )` = disconnected node, `- - ->` = intended-only link):
+
+```
+   execute_sweep() -> sweep()
+[SweepController] ===============> [EphemeralAccount]
+   claim()         -> sweep_claim()
+
+(ReserveContract) - - - intended base-reserve read (unwired) - - -> [EphemeralAccount]
+(AccountFactory)  - - - intended batch_initialize  (unwired) - - -> [EphemeralAccount]
+```
+
+The only edge exercised on-chain today is `SweepController` → `EphemeralAccount`,
+once per sweep (`execute_sweep` → `sweep`) and once per gas-free claim
+(`claim` → `sweep_claim`). `ReserveContract` and `AccountFactory` are
+disconnected nodes: `scripts/deploy-testnet.sh` deploys only `EphemeralAccount`
+and `SweepController`, and `EphemeralAccount` does not call into either, so the
+dashed links are intended future integrations, not live calls. See
+[`../docs/overview.md`](../docs/overview.md) for the per-contract status.
