@@ -42,6 +42,8 @@ Those are the source of truth. Templates in this directory may reference or mirr
 |---|---|
 | [`network.toml`](network.toml) | Machine-readable testnet network values (passphrase, Horizon URL, Soroban RPC URL, Friendbot URL). Load this file instead of copying values out of the docs. |
 | [`soroban-cli-identity-setup.md`](soroban-cli-identity-setup.md) | Testnet setup with `stellar keys generate`, `stellar keys fund` and `stellar network add`. |
+| [`environment-checklist.md`](environment-checklist.md) | Short pre-flight checklist (funded identity, passphrase, RPC, contract IDs) to run before integration tests against testnet. |
+| [`CHANGELOG-config.md`](CHANGELOG-config.md) | Changelog for changes to files in this directory, separate from the deployed-contract changelog in `testnet/docs/changelog.md`. |
 
 ## Loading `network.toml`
 
