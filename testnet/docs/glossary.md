@@ -79,10 +79,11 @@ XLM), but it is **not wired into** `ephemeral_account` on testnet. See
 ## C
 
 **claim**
-`SweepController::claim(recipient, ephemeral_account)` is the gas-free sweep
-path: the recipient signs a Soroban auth entry, a [relayer](#relayer) submits
-the transaction and pays fees, and the controller calls
-`EphemeralAccount::sweep_claim` using `authorize_as_current_contract()`. See
+A way for a recipient to authorize a sweep without submitting or paying for the
+transaction themselves. The recipient signs a Soroban authorization entry, and
+a [relayer](#relayer) submits the transaction and pays its network fee. On
+testnet, this is the experimental `SweepController::claim(recipient,
+ephemeral_account)` path; the SDK still makes the payout through Horizon. See
 [FAQ](./faq.md#so-how-should-i-sweep-funds-on-testnet).
 
 ## D
@@ -102,16 +103,18 @@ public keys and 64-byte signatures. See
 [Signature Format](../../docs/SIGNATURE_FORMAT.md).
 
 **ephemeral account**
-A temporary Stellar account governed by the `ephemeral_account` contract. It
-accepts a single inbound payment per asset, expires at a given
-[ledger sequence](#ledger-sequence), and allows a controller-gated sweep. See
-[Overview](./overview.md#1-ephemeral_account-deployed).
+A temporary payment destination paired with an `ephemeral_account` contract.
+The contract records payment and lifecycle state; each asset can be recorded
+once. It has an `expiry_ledger` and a `recovery_address`. The contract controls
+whether a sweep or expiry is allowed, while the SDK handles payouts through
+Horizon. See [Overview](./overview.md#1-ephemeral_account-deployed).
 
 **expiry_ledger**
-A `u32` ledger sequence passed to `EphemeralAccount::initialize()`. When the
-chain reaches this ledger the account is expired; expiration is based on ledger
-sequence, not wall-clock time. See [AccountExpired](#accountexpired) and
-[recovery_address](#recovery_address).
+The `u32` ledger sequence set when an ephemeral account is initialized. It is a
+cutoff in the chain, not a calendar date: once the current sequence reaches it,
+normal sweeps are no longer allowed. Expiry is not an automatic timer; someone
+must call `expire()` to mark the account expired and start recovery handling.
+See `AccountExpired` and `recovery_address`.
 
 ## L
 
@@ -153,10 +156,12 @@ it performs no signature verification. See
 [FAQ](./faq.md#why-does-sweep-accept-a-signature-parameter-it-doesnt-check).
 
 **reserve**
-The XLM balance an account must keep to exist on Stellar. bridgelet-core tracks
-reserve for reclaim during sweeps/expiry; `reserve_contract` is a standalone,
-admin-set store for the base-reserve value that is **not wired into**
-`ephemeral_account` on testnet. See [base reserve](#base-reserve).
+The minimum XLM balance a Stellar account needs to stay open; it is separate
+from the payment being collected. The current `ephemeral_account` MVP tracks a
+reserve amount for reclaim during a sweep or expiry. Its testnet value is
+hard-coded at 100 XLM; the standalone `reserve_contract` is **not deployed or
+wired into** `ephemeral_account` by the supported testnet tooling. See
+[base reserve](#base-reserve).
 
 **ReserveContract**
 One of the four contracts in the workspace: an `init`/`get`/`set`/`has` store
@@ -176,9 +181,11 @@ The smallest unit of XLM: 1 XLM = 10,000,000 stroops. Amounts in contract
 interfaces and events are `i128` stroop values.
 
 **sweep**
-The transfer of funds from an [ephemeral account](#ephemeral-account) to a
-permanent destination wallet. Always route sweeps through `SweepController`,
-never by calling `EphemeralAccount::sweep()` directly. See
+A payout flow that sends funds associated with an
+[ephemeral account](#ephemeral-account) to a chosen destination before expiry.
+`SweepController` checks authorization and marks the account swept; on testnet,
+the SDK makes the actual payout through Horizon. Use the controller rather
+than calling `EphemeralAccount::sweep()` directly. See
 [FAQ](./faq.md#so-how-should-i-sweep-funds-on-testnet).
 
 **SweepCompleted**
