@@ -4,6 +4,10 @@
 
 Since `expiry_ledger` is **ledger-sequence-based** (not wall-clock), testing expiry-related behavior (`is_expired()`, recovery-address fallback) quickly on testnet requires knowing the current ledger and Stellar's ~5-second close time to pick a suitably near expiry for fast test iteration.
 
+**Formula:** `expiry_ledger = current_ledger + N`, where `N = desired_wait_seconds / ~5` (the average testnet ledger close time). For example, a 60-second wait needs `N = 60 / 5 = 12` ledgers.
+
+> **Contract reference:** the expiry check lives in `contracts/ephemeral_account/src/lib.rs` (`is_expired()` compares `env.ledger().sequence()` against the stored `expiry_ledger`). For an end-to-end walkthrough of expiry and recovery, see `testnet/examples/expiry-and-recovery.md`.
+
 ## Key Concepts
 
 ### Ledger Sequence vs Time
@@ -33,6 +37,8 @@ curl -X POST https://soroban-testnet.stellar.org \
 ```
 
 ### Step 2: Calculate Target Expiry
+
+`N = desired_wait_seconds / 5` (rounded up). The values below are precomputed for common windows:
 
 ```bash
 # For fast iteration (5-10 minutes)
@@ -70,15 +76,15 @@ stellar contract invoke \
 
 ## Worked Example
 
-### Scenario: Test Expiry Flow in 10 Minutes
+### Scenario: Test Expiry Flow in ~60 Seconds
 
 ```bash
-# 1. Get current ledger (assume 12345678)
-CURRENT_LEDGER=12345678
+# 1. Get current ledger (assume 1234567)
+CURRENT_LEDGER=1234567
 
-# 2. Compute 10-minute expiry (10 min / 5 sec = 120 ledgers)
-EXPIRY=$((12345678 + 120))
-# EXPIRY = 12345798
+# 2. Compute ~60-second expiry (60 s / 5 s = 12 ledgers)
+EXPIRY=$((1234567 + 12))
+# EXPIRY = 1234579
 
 # 3. Initialize account
 stellar contract invoke \
@@ -88,7 +94,7 @@ stellar contract invoke \
   -- \
   initialize \
   --creator GAAAA... \
-  --expiry_ledger 12345798 \
+  --expiry_ledger 1234579 \
   --recovery_address GBBBB... \
   --authorized_controller <SWEEP_CTRL_ID> \
   --admin GCCCC...
@@ -112,7 +118,16 @@ stellar contract invoke \
   is_expired
 # Returns: false
 
-# 6. Wait ~10 minutes (or simulate ledger advance in local sandbox)
+# 6. Poll until the ledger passes the expiry
+while true; do
+  LATEST=$(curl -s -X POST https://soroban-testnet.stellar.org \
+    -H "Content-Type: application/json" \
+    -d '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}' | \
+    jq -r '.result.sequence')
+  echo "latest ledger: $LATEST (expiry: 1234579)"
+  [ "$LATEST" -gt 1234579 ] && break
+  sleep 5
+done
 
 # 7. Verify expired
 stellar contract invoke \
@@ -123,14 +138,25 @@ stellar contract invoke \
   is_expired
 # Returns: true
 
-# 8. Test expire() or recover()
+# 8. Exercise expire() (anyone may call) — funds go to recovery_address
 stellar contract invoke \
   --id <EPHEMERAL_ID> \
   --network testnet \
   --source testnet-investigator \
   -- \
   expire
+
+# 9. Or exercise the recovery-address fallback via recover()
+stellar contract invoke \
+  --id <EPHEMERAL_ID> \
+  --network testnet \
+  --source <RECOVERY_SECRET> \
+  -- \
+  recover \
+  --caller <RECOVERY_ADDRESS>
 ```
+
+For a longer window (e.g. 10 minutes), use `N = 600 / 5 = 120` and `EXPIRY = 1234567 + 120 = 1234687`. See `testnet/examples/expiry-and-recovery.md` for the full end-to-end flow.
 
 ---
 
@@ -283,6 +309,8 @@ soroban sandbox start
 
 ## Related Documentation
 
+- `testnet/examples/expiry-and-recovery.md` - End-to-end expiry and recovery walkthrough
+- `contracts/ephemeral_account/src/lib.rs` - `is_expired()`, `expire()`, `recover()` implementation
 - `testnet/runbooks/stuck-ephemeral-account.md` - Diagnose stuck accounts
 - `testnet/registry/verify-contract-live.md` - Health check `is_expired()`
 - `testnet/config/nonce-tracking.md` - SweepController nonce (different concept)
@@ -326,3 +354,5 @@ printf 'current=%s  +%s ledgers (~%s min)  EXPIRY=%s\n' \
 ```
 
 **Warning - testnet reset and ledger-rate variance.** Stellar testnet is periodically reset, which wipes deployed contracts and restarts the ledger sequence; any hard-coded ledger number (including the worked example above) will go stale after a reset. The ~5-second close time is an *average*: actual ledger rate varies with network load and protocol settings, so `current + N` is an approximation, not a deadline. The longer the window (hours or a day), the more margin you should add, and always re-read the current ledger immediately before `initialize` rather than reusing a cached value. For deterministic ledger advancement, use a local sandbox where you can control the sequence directly.
+
+**Note on `getLatestLedger` response shape.** The JSON-RPC response nests the sequence under `.result.sequence` (e.g. `{"jsonrpc":"2.0","id":1,"result":{"sequence":1234567,...}}`), so parse it with `jq -r '.result.sequence'`. The `compute-expiry.sh` script above uses `.result` directly; if it prints an object instead of a number, switch to `.result.sequence`.
