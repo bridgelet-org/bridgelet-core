@@ -151,3 +151,26 @@ Use this checklist to track the two independent gaps described above. They are t
 | **Done when** | A testnet contract ID for `reserve_contract` is recorded and a read-only invoke (`get_admin` / `get_base_reserve`) succeeds | A sweep/reclaim path demonstrably uses the value returned by `ReserveContract::require_base_reserve()`, covered by a test |
 
 Closing one gap does not close the other: a deployed-but-unwired contract still has no effect on sweep behavior, and wired code still has nothing to read on testnet until Gap A is done.
+
+---
+
+## Explicit Non-Status (Issue #1191 Addendum)
+
+`reserve_contract` has **no testnet presence and no wiring**. These are two
+independent facts, tracked separately so that closing one is never mistaken for
+closing the other.
+
+| # | Tracked gap | Current state | Independent closure criterion |
+|---|---|---|---|
+| 1 | **No testnet presence** | ❌ Not deployed | `scripts/deploy-testnet.sh` deploys and initializes `reserve_contract`, its ID is recorded, and a read-only invoke (`get_admin` / `get_base_reserve`) succeeds on testnet |
+| 2 | **No wiring** | ❌ `EphemeralAccount` never calls it | `EphemeralAccount` reads `ReserveContract::require_base_reserve()` on-chain instead of the hardcoded `BASE_RESERVE_STROOPS` constant, covered by a test |
+
+Why the two gaps stay separate:
+
+- Closing gap 1 alone changes nothing about sweep/reclaim behavior — a deployed
+  contract that `EphemeralAccount` never calls has zero effect on-chain.
+- Closing gap 2 alone has nothing to read on testnet until gap 1 is done.
+
+See "Two Separate Gaps" and the "Two-gap tracker (checklist)" above for owners
+and done-when criteria. This mirrors the per-contract tracking used for
+[`account-factory-status.md`](account-factory-status.md).
