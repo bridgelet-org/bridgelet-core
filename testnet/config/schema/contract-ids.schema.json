@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/bridgelet-org/bridgelet-core/blob/main/testnet/config/schema/contract-ids.schema.json",
   "title": "Bridgelet Core testnet contract-ID configuration",
-  "description": "Schema for a filled-in Bridgelet Core testnet deployment record. Validate your own deployments/testnet.json (or a copy you maintain for integrators) against this schema to catch typos in contract IDs, keys and hashes before a test run fails deep inside an SDK call. A contract ID is a Stellar strkey: the letter C (contract) or G (public key) followed by 55 base32 characters (A-Z, 2-7), 56 characters total. Hex fields are lowercase/uppercase-safe 32-byte values (64 hex digits).",
+  "description": "Schema for a filled-in Bridgelet Core testnet deployment record. Validate your own deployments/testnet.json (or a copy you maintain for integrators) against this schema to catch typos in contract IDs, keys and hashes before a test run fails deep inside an SDK call. A contract ID is a Stellar strkey: the letter C (contract) or G (public key) followed by 55 base32 characters (A-Z, 2-7), 56 characters total. Hex fields are lowercase/uppercase-safe 32-byte values (64 hex digits). To validate, use any JSON Schema draft 2020-12 validator, for example: `npx ajv-cli validate -s testnet/config/schema/contract-ids.schema.json -d deployments/testnet.json --spec=draft2020` (or `ajv` programmatically with `Ajv2020`). The property names mirror testnet/config/contract-ids.example.toml and deployments/testnet.json.",
   "type": "object",
   "properties": {
     "network": {
@@ -17,6 +17,7 @@
     },
     "contracts": {
       "type": "object",
+      "title": "Contract addresses",
       "description": "Deployed contract addresses. Only ephemeralAccount and sweepController are part of the supported testnet deployment; reserveContract and accountFactory entries are not deployed or wired by scripts/deploy-testnet.sh. Keep them here for shape compatibility, but verify any value on-chain before relying on it.",
       "properties": {
         "ephemeralAccount": {
@@ -62,6 +63,7 @@
     },
     "config": {
       "type": "object",
+      "title": "Deployment-time configuration",
       "description": "Deployment-time configuration values written alongside the contract IDs. Keys and hashes must be exact-length hex; strkeys must be 56-character base32 values.",
       "properties": {
         "authorizedSigner": {
