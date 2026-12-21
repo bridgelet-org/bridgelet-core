@@ -23,6 +23,15 @@ The `claim()` gas-free path (recipient signs a Soroban auth entry, a relayer sub
 - Both funded: `stellar keys fund <identity> --network testnet`
 - Deployed contracts: SweepController + EphemeralAccount
 - SweepController initialized (with or without locked destination)
+- The current contract IDs from `deployments/testnet.json` (or
+  `deployment-artifacts/contract-ids.txt`); these change on every redeploy or
+  testnet reset
+- Network values from [`network.toml`](network.toml)
+
+> For a narrative, step-by-step version of this flow see
+> [`testnet/examples/gas-free-claim-walkthrough.md`](../examples/gas-free-claim-walkthrough.md).
+> For inspecting the shared nonce counter see
+> [`testnet/config/nonce-tracking.md`](nonce-tracking.md).
 
 ---
 
@@ -222,6 +231,31 @@ echo "Before: $NONCE_BEFORE, After: $NONCE_AFTER"
 
 Note: Can't easily test stale nonce for claim() since nonce is checked internally, but the principle is same as execute_sweep.
 
+### Shared Nonce with `execute_sweep`
+
+`claim()` and `execute_sweep()` share the same nonce counter on the
+SweepController. A claim consumes one nonce, so a subsequent signed sweep must
+use the next value, and vice versa. To confirm the counter is shared:
+
+```bash
+# 1. Capture nonce
+NONCE_0=$(stellar contract invoke --id <SWEEP_CONTROLLER_ID> --network testnet \
+  --source testnet-investigator -- get_nonce)
+
+# 2. Execute a claim (consumes one nonce)
+stellar contract invoke --id <SWEEP_CONTROLLER_ID> --network testnet \
+  --source testnet-relayer -- claim \
+  --recipient $RECIPIENT_ADDR --ephemeral_account $EPHEMERAL_ID
+
+# 3. Nonce is now NONCE_0 + 1
+# 4. Execute a signed sweep with a signature built over NONCE_0 + 1
+#    (see docs/SIGNATURE_FORMAT.md) — it should succeed
+# 5. A signed sweep reusing NONCE_0 should fail with a nonce mismatch error
+```
+
+See [`nonce-tracking.md`](nonce-tracking.md) for how to read the counter and
+interpret mismatches.
+
 ---
 
 ## Test Scenario 4: Expired Account Cannot Claim
@@ -330,13 +364,21 @@ echo "Claim test passed!"
 | `AccountNotReady` | No payment recorded | Record payment first |
 | `AccountExpired` | Past expiry_ledger | Use non-expired account |
 | Auth failure | Recipient didn't sign | Ensure `--source testnet-recipient` NOT used; auth is in tx, not source |
+| Expired auth entry | Auth entry's ledger window has passed before submission | Re-sign the auth entry and submit promptly |
+| Wrong invoker | Auth entry signed by an account other than `recipient` | Sign the `claim(recipient, ephemeral_account)` entry with the recipient's key |
+| Nonce mismatch | A claim or sweep consumed the shared nonce first | Re-read `get_nonce()` and rebuild the transaction |
 
 **Key**: The `--source` flag identifies the FEE PAYER (relayer). The recipient authorizes via Soroban auth entry in the transaction, NOT via `--source`.
+
+Method and error names above match `contracts/sweep_controller/src/lib.rs` and
+`contracts/sweep_controller/src/authorization.rs`; if a name differs after a
+contract change, treat the source as authoritative.
 
 ---
 
 ## Related Documentation
 
+- `testnet/examples/gas-free-claim-walkthrough.md` - End-to-end two-party walkthrough
 - `testnet/config/nonce-tracking.md` - Nonce inspection for claim()
 - `testnet/runbooks/failed-sweep-signature.md` - Signature issues (execute_sweep)
 - `testnet/runbooks/stuck-ephemeral-account.md` - Account won't claim
@@ -429,6 +471,26 @@ makes the recipient pay fees and hides the two-party nature of the test.
   authorization entry while `--source` remains the relayer. A plain
   `--source testnet-recipient` invocation is a single-party test, not this flow.
 
+Concretely, the two-party CLI flow is:
+
+```bash
+# 1. Recipient signs the Soroban auth entry for claim(recipient, ephemeral_account)
+#    (the auth entry is produced against the recipient's key, not the relayer's)
+# 2. Relayer attaches that auth entry to the transaction and submits it,
+#    paying the fee:
+stellar contract invoke --id "$SWEEP_ID" --network testnet \
+  --source testnet-relayer -- \
+  claim \
+  --recipient "$RECIPIENT_ADDR" \
+  --ephemeral_account "$EPHEMERAL_ID"
+```
+
+Expected output: the invocation returns successfully and the relayer's XLM
+balance decreases by the transaction fee while the recipient's balance is
+unchanged by fees. If the recipient's auth entry is missing, signed by the wrong
+key, or expired, the call traps with an auth failure (see the troubleshooting
+table below).
+
 ### 5. Verify the result
 
 Check all four signals rather than assuming success from the submit response:
@@ -466,9 +528,12 @@ distinguishes a locked-destination rejection from a signature/auth problem.
 | Symptom | What to check |
 |---|---|
 | Auth failure / `require_auth` rejection | Recipient auth entry missing, or signed by the wrong key; verify the transaction carries the recipient's auth and that `--source` is the relayer |
+| Expired auth entry | The auth entry's ledger window elapsed before submission; re-sign and submit promptly |
+| Wrong invoker | The auth entry was signed by an account other than `recipient`; sign with the recipient's key |
 | `UnauthorizedDestination` | Controller is locked and the recipient does not match `authorized_destination` |
 | `AccountNotReady` | No payment was recorded on the ephemeral account |
 | `AccountExpired` | The account's `expiry_ledger` has passed; use a fresh account |
+| Nonce mismatch | A claim or sweep consumed the shared nonce first; re-read `get_nonce()` and rebuild |
 | Nonce did not advance | The transaction trapped and rolled back; re-query `get_nonce()` and retry (see `nonce-tracking.md`) |
 | Nothing happens / 404s | The contract ID is stale after a testnet reset; re-check `deployments/testnet.json` and redeploy if needed |
 | Fee paid by the wrong account | `--source` was set to the recipient; the relayer must be the fee payer |

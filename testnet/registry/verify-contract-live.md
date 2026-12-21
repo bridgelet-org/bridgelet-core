@@ -4,11 +4,41 @@
 
 This document describes the exact `soroban contract invoke` (or RPC call) procedures to confirm a given testnet contract ID is live, unpaused, and returns sane values for read-only methods. This is a lightweight health-check procedure distinct from automated monitoring.
 
+> **Scope:** this is a **manual** health check run by an integrator or maintainer to answer "is the contract ID I was given actually live right now, and does it respond as expected?". It is **not** a substitute for automated monitoring (see `testnet/registry/event-topics.md` for the event stream used by monitoring). It never signs or sends a state-changing transaction.
+
+### Related references
+
+- `testnet/docs/soroban-cli-quickref.md` - CLI flags, network setup, and `--send no` / simulation usage
+- `contracts/ephemeral_account/src/lib.rs` - authoritative EphemeralAccount entry points (`get_status`, `is_expired`, `get_payment_count`, `get_info`, `get_info_paginated`)
+- `contracts/sweep_controller/src/lib.rs` - authoritative SweepController entry points (`can_sweep`, `get_nonce`, `update_authorized_destination`)
+- `testnet/registry/contract-status.md` and `testnet/registry/last-verified.json` - where to record the result and date of a verification
+- `testnet/registry/upgrade-history.md` - check when a call fails after an upgrade
+=======
+
 ## Prerequisites
 
 - Testnet identity with XLM for queries (`stellar keys generate --global testnet-healthcheck`)
 - Stellar CLI installed (`cargo install --locked stellar-cli --version 23.4.1`)
 - Testnet network configured (`stellar network add --global testnet --rpc-url https://soroban-testnet.stellar.org --network-passphrase "Test SDF Network ; September 2015"`)
+
+Confirm the network configuration before running any check - a wrong passphrase or RPC URL is the most common cause of confusing failures:
+
+```bash
+stellar network ls
+stellar network health --network testnet
+# Expected: network "testnet" listed, RPC reachable, passphrase "Test SDF Network ; September 2015"
+```
+
+### Optional: verify the deployed WASM hash
+
+If you need to confirm the ID runs the *expected* build (not just that it responds), compare the on-chain WASM hash against the hash recorded in `deployments/testnet.json` / `upgrade-history.md`:
+
+```bash
+stellar contract info --id <CONTRACT_ID> --network testnet
+# Compare the reported wasm hash with the expected hash for this contract.
+# Mismatch -> the contract was upgraded (or the ID is wrong); check upgrade-history.md.
+```
+=======
 
 ---
 
@@ -282,7 +312,30 @@ EPHEMERAL_ID=<ID> SWEEP_ID=<ID> ./healthcheck.sh
 
 ---
 
+## Interpreting Results and Errors
+
+Classify a failure by *where* it fails, not by a flag - none of these contracts exposes a `paused` getter.
+
+| Symptom | Meaning | Action |
+|---|---|---|
+| `Contract not found` / `does not exist` / no ledger entry | **Not found** - ID resolves to nothing (never deployed, mistyped/old ID, or wiped by a testnet reset) | Confirm the ID against `deployments/testnet.json` and `contract-status.md`; redeploy with `scripts/deploy-testnet.sh` if appropriate. Do **not** report as "paused". |
+| `HostError` / contract error / invalid XDR / timeout, but the ID exists | **Paused / unavailable** - instance exists but the call failed (panic, interface changed after upgrade, or transient RPC overload) | Retry once, then check `upgrade-history.md` and the WASM hash before recording the contract as unhealthy. |
+| `Error(Contract, #...)` referencing an uninitialized account | **Uninitialized** - the contract is live, but the specific account/state has not been initialized | Expected for a fresh account; use a known initialized account for `can_sweep`/`get_info`. |
+| Auth error / `unauthorized` / missing signature | **Auth failure** - the identity is not permitted for this call, or the method is not read-only | Read-only methods (`is_expired`, `get_status`, `can_sweep`, `get_nonce`) should not require auth; verify you are calling the right method and identity. |
+| Timeout (>30s) | RPC overload or contract loop | Retry; check RPC status. |
+
+## Verification Checklist
+
+Run through this checklist for each contract ID you verify, and record the outcome:
+
+- [ ] **Network passphrase** confirmed (`Test SDF Network ; September 2015`) and RPC reachable (`stellar network health --network testnet`).
+- [ ] **Optional WASM hash** matches the expected hash in `deployments/testnet.json` / `upgrade-history.md`.
+- [ ] **Read-only call** succeeds for the contract (e.g. `is_expired`/`get_status` for EphemeralAccount, `can_sweep`/`get_nonce` for SweepController).
+- [ ] **Value compared to expectation** (see Expected Values Reference) and is sane.
+- [ ] **Result recorded** with the verification date in `testnet/registry/contract-status.md` and `testnet/registry/last-verified.json`.
+
 ## Expected Values Reference
+=======
 
 | Contract | Method | Healthy Response | Unhealthy Indicator |
 |---|---|---|---|
@@ -322,6 +375,8 @@ EPHEMERAL_ID=<ID> SWEEP_ID=<ID> ./healthcheck.sh
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-09-24 | Initial health check procedure for testnet contracts |
+| 1.1 | 2026-09-24 | Added network/WASM-hash pre-checks, error interpretation table, and verification checklist (issue #1183) |
+=======
 
 ---
 
@@ -430,3 +485,23 @@ None of these contracts exposes a `paused` getter, so classify by *where* the ch
 
 - **Not found** - the ID resolves to no ledger entry (`getLedgerEntries` returns 0, or invoke/RPC says "not found"/"does not exist"). Causes: ID never deployed, mistyped/old ID, or a testnet reset wiped it. Action: confirm the ID against `deployments/testnet.json` and `contract-status.md`, then redeploy with `scripts/deploy-testnet.sh` if appropriate. Do **not** report this as "paused".
 - **Paused / unavailable** - the ledger entry exists (or `getLedgerEntries` returns 1+) but the read-only call returns a `HostError`, a contract error, invalid XDR, or times out. Causes: contract panic, an upgrade that changed the interface (check `upgrade-history.md` and the WASM hash), or transient RPC overload. Action: retry once, then investigate the error before recording the contract as unhealthy in `contract-status.md` and `last-verified.json`.
+
+### Recording the verification
+
+After a manual check, record the date and outcome so the registry reflects what was actually verified:
+
+- Update the "Last verified" date (and status) for the contract in `testnet/registry/contract-status.md`.
+- Update the matching entry's `last_verified` timestamp and result in `testnet/registry/last-verified.json`.
+
+Example `last-verified.json` entry:
+
+```json
+{
+  "ephemeralAccount": {
+    "id": "<EPHEMERAL_ACCOUNT_ID>",
+    "last_verified": "2026-09-24T00:00:00Z",
+    "method": "is_expired",
+    "result": "ok"
+  }
+}
+```
