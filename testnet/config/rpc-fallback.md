@@ -88,6 +88,11 @@ During an outage, swap `--network testnet` for `--network testnet-gatewayfm`
 (or `testnet-ankr`). Contract IDs, account IDs and transaction hashes are the
 same on every endpoint, because they all serve the same network.
 
+To switch **back** to the primary once `https://soroban-testnet.stellar.org`
+answers the [verification checks](#verify-an-endpoint-before-using-it) again,
+just use `--network testnet` (or the `testnet` entry from
+[`network.toml`](network.toml)) as before. No re-registration is needed.
+
 ### Environment variables
 
 Point `STELLAR_SOROBAN_RPC_URL` at the fallback and leave
@@ -95,6 +100,13 @@ Point `STELLAR_SOROBAN_RPC_URL` at the fallback and leave
 
 ```bash
 export STELLAR_SOROBAN_RPC_URL=https://soroban-rpc.testnet.stellar.gateway.fm
+```
+
+To switch back, restore the primary value (the one in
+[`network.toml`](network.toml) and `.env.example`):
+
+```bash
+export STELLAR_SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
 ```
 
 ### In application code (reads)
@@ -155,6 +167,11 @@ can double-record a payment or use a sweep nonce you didn't intend to.
   it back through a different endpoint.
 - **Rate limits.** Public tiers throttle. Back off on HTTP 429 instead of
   hammering a fallback.
+- **Provider reliability.** Third-party endpoints have no SLA and can be
+  slower or less available than the primary. Treat the primary as the default
+  and switch back to it as soon as it recovers; see
+  [`../runbooks/rpc-outage.md`](../runbooks/rpc-outage.md) for the full
+  outage procedure.
 - **Testnet resets apply to every endpoint.** A fallback can't bring back
   contracts lost in an SDF testnet reset. If every endpoint says a contract is
   missing, follow [`staleness-check.md`](staleness-check.md), not this page.
@@ -185,4 +202,5 @@ the ledger sequence matches the public endpoints.
 - [`staleness-check.md`](staleness-check.md): check that cached contract IDs still exist
 - [`timeouts.md`](timeouts.md): testnet-specific request timeouts and bounded retry settings
 - [`../docs/network-config.md`](../docs/network-config.md): primary network values
+- [`network.toml`](network.toml): the primary testnet network definition (RPC URL and passphrase) that the fallbacks above stand in for
 - [Stellar status page](https://status.stellar.org/)

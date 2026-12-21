@@ -33,6 +33,19 @@ Store these with your cached contract IDs:
 | Contract IDs | `EPHEMERAL_ACCOUNT_CONTRACT_ID=C...` | The values being checked |
 | `checked_at_ledger` | `5811113` | Ledger sequence when you last confirmed the IDs. Used to detect a reset (step 1). |
 | `source` | `deployment-artifacts/contract-ids.txt @ <commit>` | Shows where the IDs came from |
+| `checked_at` | `2025-01-15T12:00:00Z` | Wall-clock time of the last check, for your own audit trail |
+
+The repository publishes the same IDs in two places. Both are authoritative and
+should agree:
+
+- [`deployment-artifacts/contract-ids.txt`](../../deployment-artifacts/contract-ids.txt):
+  `KEY=VALUE` lines, easy to `source` in a shell script.
+- [`deployments/testnet.json`](../../deployments/testnet.json): the same IDs as
+  JSON, with the network passphrase and deployment metadata. Easier to consume
+  from an app or test fixture.
+
+Record which of the two (and which commit) your cache was copied from in
+`source`, so step 4 can tell you whether you are behind.
 
 ---
 
@@ -86,6 +99,66 @@ stellar contract invoke --id "$ACCOUNT_FACTORY_CONTRACT_ID" --network testnet --
 entry, archived entry, and "function not found". Don't try to sort errors into
 benign and stale; a correct, live contract returns a value for each call above.
 
+#### What healthy vs stale looks like
+
+| Situation | CLI output | Raw RPC (`getLedgerEntries`) |
+|---|---|---|
+| Healthy | The function's return value, e.g. `0` or `true`, exit code 0 | `"result":{"entries":[{"key":...,"val":...,"liveUntilLedgerSeq":...}]}` with a non-empty `entries` array |
+| Contract not found / reset | `Error: ... contract not found` or `HostError: Error(Storage, MissingValue)` | `"result":{"entries":[]}` (empty array, no error) |
+| Archived entry | `Error: ... archived` / `restore` hint | Entry present but `liveUntilLedgerSeq` is below the latest ledger sequence |
+| Wrong contract at this ID | Function call fails with `function not found` / `MissingFunction` | Entry exists, but the interface check in step 3 fails |
+
+A healthy `getLedgerEntries` response for the contract instance looks like
+this (trimmed):
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "entries": [
+      {
+        "key": "AAAABgAAAAH...",
+        "xdr": "AAAABgAAAAH...",
+        "lastModifiedLedgerSeq": 5811002,
+        "liveUntilLedgerSeq": 5820000
+      }
+    ],
+    "latestLedger": 5811113
+  }
+}
+```
+
+An empty `"entries": []` means nothing is stored at that contract ID on this
+network: the contract does not exist (redeployed, reset, or a typo in the ID).
+
+#### Raw RPC alternative (no stellar-cli)
+
+If you cannot run `stellar contract invoke`, query the contract instance entry
+directly. The ledger key for a contract instance is the contract ID plus the
+`ContractInstance` ledger key type; the simplest way to build it is with the
+SDK, but you can also reuse the key from a previous healthy response. A minimal
+`curl` check for the latest ledger and a `getLedgerEntries` call:
+
+```bash
+RPC=${STELLAR_SOROBAN_RPC_URL:-https://soroban-testnet.stellar.org}
+
+# latest ledger (for step 1)
+curl -s -X POST "$RPC" -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}'
+
+# contract instance entry; KEY_XDR is the base64 LedgerKey for the contract instance
+curl -s -X POST "$RPC" -H 'Content-Type: application/json' \
+  -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getLedgerEntries\",\"params\":{\"keys\":[\"$KEY_XDR\"]}}"
+```
+
+To obtain `KEY_XDR` for a contract ID without hand-encoding XDR, use the
+JavaScript snippet in [Without stellar-cli (JavaScript SDK)](#without-stellar-cli-javascript-sdk)
+below, or run `stellar contract invoke ... --send no` once and inspect the
+request it builds. `simulateTransaction` is the other raw option: it returns
+the same success/failure signal as `--send no`, with the decoded return value
+in `results[0].xdr`.
+
 ### Step 3: The ID points at the *right* contract
 
 Step 2 shows that *something* exists at each ID. Step 3 shows it is the Bridgelet
@@ -101,14 +174,25 @@ stellar contract info interface --id "$ACCOUNT_FACTORY_CONTRACT_ID"   --network 
 
 ### Step 4: Your IDs match the published IDs
 
-The repository's current deployment record is
-[`deployment-artifacts/contract-ids.txt`](../../deployment-artifacts/contract-ids.txt).
-Compare your cached values against the upstream copy:
+The repository's current deployment record is published in two files:
+[`deployment-artifacts/contract-ids.txt`](../../deployment-artifacts/contract-ids.txt)
+(`KEY=VALUE` lines) and [`deployments/testnet.json`](../../deployments/testnet.json)
+(JSON). Compare your cached values against the upstream copies:
 
 ```bash
+# against the KEY=VALUE record
 curl -s https://raw.githubusercontent.com/bridgelet-org/bridgelet-core/main/deployment-artifacts/contract-ids.txt \
   | diff - my-cached-contract-ids.txt && echo "IDs match upstream"
+
+# against the JSON record (requires jq)
+curl -s https://raw.githubusercontent.com/bridgelet-org/bridgelet-core/main/deployments/testnet.json \
+  | jq -r '.contracts | to_entries[] | "\(.key)=\(.value)"' | sort \
+  | diff - <(grep -E '^[A-Z_]+=' my-cached-contract-ids.txt | sort) \
+  && echo "IDs match upstream JSON"
 ```
+
+If the two upstream files disagree with each other, the repository record is
+inconsistent; report it (see [If the check fails](#if-the-check-fails)).
 
 If the IDs differ but your old IDs still pass steps 2 and 3, you are talking
 to a **superseded** deployment. It still works, but it is no longer canonical.
@@ -237,6 +321,7 @@ script output.
 ## Related
 
 - [`../registry/verify-contract-live.md`](../registry/verify-contract-live.md): deeper per-contract health checks
+- [`../runbooks/contract-not-found-error.md`](../runbooks/contract-not-found-error.md): what a "contract not found" error means and how to recover
 - [`rpc-fallback.md`](rpc-fallback.md): alternative RPC endpoints
-- [`../runbooks/contract-not-found-error.md`](../runbooks/contract-not-found-error.md)
 - [`../reset/post-reset-checklist.md`](../reset/post-reset-checklist.md)
+- [`../../deployment-artifacts/contract-ids.txt`](../../deployment-artifacts/contract-ids.txt) and [`../../deployments/testnet.json`](../../deployments/testnet.json): the published deployment records
