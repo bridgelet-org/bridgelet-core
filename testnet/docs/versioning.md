@@ -13,17 +13,45 @@ steps below make it repeatable.
 > Soroban RPC: `https://soroban-testnet.stellar.org`
 > Horizon: `https://horizon-testnet.stellar.org`
 
+## Current recorded deployment
+
+The testnet changelog attributes the initial deployment to commit
+`741aec28fe72bd0bb2f3155024c2a27606f862cd` and the October redeployment of
+SweepController, ReserveContract and AccountFactory to
+`e7efd55c9c1fb69f64491001394ac1a94a0af707`. It says EphemeralAccount was not
+redeployed, so its recorded WASM hash remains
+`5e667ea0687341bdccc81538492143b573777dd04b2450cdeb89b02cee62c58e`. These
+are changelog attributions, not verified build provenance:
+`deployments/testnet.json` does not record a source commit or tag, and the
+October record's `deployedAt`
+(2026-10-10) is earlier than the `e7efd55` commit date (2026-10-11).
+
+On 2026-12-21, a Soroban RPC `getLedgerEntries` check for the contract-instance
+keys of all four IDs in `deployments/testnet.json` returned no entries at
+ledger 6,374,794. No current on-chain WASM hash could therefore be compared
+with the repository record. The available evidence does not establish which
+commit or tag, if any, corresponds to a live testnet deployment; do not treat
+the changelog attribution as proof of the current on-chain source.
+
+To make future mappings verifiable, deployments should record the full source
+commit SHA, whether the checkout was clean, the build toolchain, and the WASM
+hash for each deployed contract. Verify those hashes against the on-chain
+instances and record when that check was made. The current deployment record
+contains only the EphemeralAccount WASM hash.
+
 ## The short version
 
 1. Read the contract ID from `deployments/testnet.json`.
 2. Use `git blame` / `git log` on that file to find the commit that last changed
-   the ID.
+   the ID; this identifies when the ID was recorded, not necessarily which
+   source tree was built.
 3. From that commit, find the `ephemeralAccountWasmHash` value and the source it
    was built from.
 4. Read the live code hash on-chain and compare it with
    `config.ephemeralAccountWasmHash`.
-5. If they match, you know which source built the deployed WASM. If not, the
-   record is stale and you cannot trust it.
+5. A match confirms the live contract uses the recorded WASM hash. Attribute
+   it to a source commit only if that hash can also be reproduced from a known
+   clean source tree with the deployment toolchain.
 
 ## Step 1 - Read the contract ID
 
@@ -71,10 +99,10 @@ git show --stat <COMMIT>
 git show <COMMIT> -- deployments/testnet.json
 ```
 
-That tells you when the ID was recorded. The source state that produced the
-deployed binary is the tree at (or just before) that commit - but do not stop
-here, because the ID can be updated in a commit separate from a code change.
-That is what the WASM hash in Step 4 is for.
+That tells you when the ID was recorded. It does not prove that commit's tree
+produced the deployed binary: an ID can be recorded separately from a code
+change, and a deployment can be made from a dirty checkout. Use the WASM hash
+to test a candidate source revision.
 
 ## Step 3 - Map the commit to a WASM hash
 
@@ -94,7 +122,9 @@ To correlate that hash back to source:
 - Build `ephemeral_account` locally at that commit and compute the WASM hash of
   the artifact produced by `./scripts/build.sh` (or a direct
   `cargo build --target wasm32-unknown-unknown --release`), then compare it with
-  the recorded value. A match confirms the recorded source produced the binary.
+  the recorded value. A match supports that source revision as the origin only
+  when the build uses the deployment's toolchain and settings; those are not
+  recorded today.
 
 ```bash
 # Inspect the build output and compute its hash (tooling may vary by CLI version)
@@ -124,8 +154,9 @@ its `wasm_hash` field. That on-chain hash is what matters.
 
 Compare the result with the value in `deployments/testnet.json`:
 
-- **Match:** the recorded ID, WASM hash and source commit agree. You can trust
-  the mapping from Step 2/3.
+- **Match:** the live contract uses the recorded WASM hash. The source commit
+  is established only if that hash is reproducible from the candidate commit
+  with the deployment toolchain.
 - **Mismatch:** the record is stale (a manual redeploy happened without a
   committed update, or the record points at a different deployment). In that
   case you cannot determine the live source from this repo - check with the
