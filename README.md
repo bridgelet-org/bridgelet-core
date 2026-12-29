@@ -273,6 +273,7 @@ See [Security Model](./docs/security.md), [Signature Format](./docs/SIGNATURE_FO
 - [Signature Format](./docs/SIGNATURE_FORMAT.md)
 - [Reentrancy Analysis](./docs/reentrancy-analysis.md)
 - [Testing Guide](./docs/testing.md)
+- [How to reproduce the deployed EphemeralAccount wasm](./docs/verified-build.md)
 
 There is no `CONTRIBUTING.md` in this repository at present.
 
